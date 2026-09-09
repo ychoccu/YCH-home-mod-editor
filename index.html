@@ -67,54 +67,8 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 .tool-el.selected{outline:2px dashed var(--accent);outline-offset:4px;}
 .tool-el svg{width:100%;height:100%;overflow:visible;}
 #dimSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-
-.corner-handle{
-  position:absolute;
-  width:28px;
-  height:28px;
-  margin:-14px;
-  border-radius:50%;
-  background:var(--accent);
-  border:2px solid #ffffff;
-  touch-action:none;
-  pointer-events:auto;
-  cursor:pointer;
-  z-index:15;
-  box-shadow:0 2px 8px rgba(0,0,0,0.3);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:#ffffff;
-}
-.corner-handle svg{
-  width:16px;
-  height:16px;
-  pointer-events:none;
-}
-.corner-handle.rotate-handle{ background:#2b6cb0; }
-.corner-handle.scale-handle{ background:#319795; }
-.corner-handle.orient-handle{ background:#d9534f; }
-
-.dim-handle{
-  position:absolute;
-  width:26px;
-  height:26px;
-  margin:-13px;
-  border-radius:50%;
-  background:var(--accent);
-  border:2px solid #ffffff;
-  touch-action:none;
-  pointer-events:auto;
-  cursor:grab;
-  z-index:16;
-  box-shadow:0 2px 8px rgba(0,0,0,0.3);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:#ffffff;
-}
-.dim-handle svg{ width:14px; height:14px; pointer-events:none; }
-
+.corner-handle{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--accent);border:2px solid #ffffff;touch-action:none;pointer-events:auto;cursor:pointer;z-index:15;box-shadow:0 2px 6px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;}
+.dim-handle{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--accent);border:2px solid #ffffff;touch-action:none;pointer-events:auto;cursor:grab;z-index:15;box-shadow:0 2px 6px rgba(0,0,0,0.2);}
 .dim-label{position:absolute;background:rgba(226,234,229,.95);color:var(--text);font-family:var(--mono);font-size:14px;padding:3px 6px;border-radius:5px;border:1px solid var(--accent);pointer-events:auto;white-space:nowrap;transform:translate(-50%,-50%);z-index:12;}
 .dim-label input{background:transparent;border:none;outline:none;font-family:var(--mono);font-size:14px;color:var(--text);width:120px;text-align:center;}
 .controldock{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px 14px;display:none;}
@@ -201,7 +155,7 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
     <div class="editor-wrap">
       <label class="field-label">Modification details — type below, or use a template</label>
       <textarea id="itemDesc" placeholder="e.g. To install a 18” horizontal handrail on the wall next to the toilet seat." autocomplete="off"></textarea>
-      <div class="toolrow" style="display:flex; justify-space-between; align-items:center;">
+      <div class="toolrow" style="display:flex; justify-content:space-between; align-items:center;">
         <button class="btn btn-ghost btn-sm" id="templateBtn">Use example template</button>
         <button class="btn btn-primary btn-sm" id="saveDiagramBtn">💾 Save Diagram</button>
       </div>
@@ -370,12 +324,7 @@ let cases = loadCases();
 let currentCaseId = null;
 let currentItemId = null;
 let selected = null; // {kind:'tool'|'dim', id}
-let dimCreatingState = null; // null or {x1f, y1f, step}
-
-const ROTATE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>`;
-const SCALE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
-const ORIENT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg>`;
-const DIM_DOT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="5" fill="#ffffff"/></svg>`;
+let dimCreatingState = null; // null or {x1f, y1f} when waiting for 2nd touch
 
 function uid(){ return Math.random().toString(36).slice(2,10); }
 function getCase(id){ return cases.find(c=>c.id===id); }
@@ -627,7 +576,7 @@ function stopCamera(){
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('fileInput').click());
 document.getElementById('fileInput').addEventListener('change',(e)=>{
   const f=e.target.files[0]; if(!f)return;
-  e.target.value = '';
+  e.target.value = ''; // Reset input to allow re-uploading the same file
   if(f.size > 10 * 1024 * 1024){
     toast('File is larger than 10MB. Please select a smaller image.');
     return;
@@ -681,11 +630,13 @@ function toolIconSVG(type){
   switch(type){
     case 'handrail-h':
       return `<svg viewBox="0 0 300 70">
+        <!-- Real-product style horizontal grab bar with white anti-slip ribbed grip & large round wall flanges -->
         <circle cx="28" cy="35" r="22" fill="url(#flangeGradRef)" stroke="#b0b8b4" stroke-width="2"/>
         <circle cx="28" cy="35" r="6" fill="#444"/>
         <circle cx="272" cy="35" r="22" fill="url(#flangeGradRef)" stroke="#b0b8b4" stroke-width="2"/>
         <circle cx="272" cy="35" r="6" fill="#444"/>
         <rect x="25" y="24" width="250" height="22" rx="11" fill="url(#whiteGripGrad)" stroke="#d0dcd5" stroke-width="1.5"/>
+        <!-- Anti-slip ribs -->
         ${[60,80,100,120,140,160,180,200,220,240].map(cx=>`<rect x="${cx}" y="22" width="6" height="26" rx="3" fill="#ffffff" stroke="#c2d0c7" stroke-width="1"/>`).join('')}
         <defs>
           <linearGradient id="flangeGradRef" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#e2eae5"/><stop offset="100%" stop-color="#b8c9be"/></linearGradient>
@@ -707,6 +658,7 @@ function toolIconSVG(type){
       </svg>`;
     case 'handrail-fold':
       return `<svg viewBox="0 0 300 110">
+        <!-- Single U-shape handrail with 2 round wall mounting flanges and smooth U loop -->
         <circle cx="28" cy="28" r="20" fill="url(#flangeGradRefU)" stroke="#b0b8b4" stroke-width="2"/>
         <circle cx="28" cy="28" r="5" fill="#444"/>
         <circle cx="28" cy="82" r="20" fill="url(#flangeGradRefU)" stroke="#b0b8b4" stroke-width="2"/>
@@ -732,7 +684,9 @@ function toolIconSVG(type){
       return `<svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" fill="#a4ceb6"/></svg>`;
   }
 }
-
+function hatch(x,y,w,h){
+  let s=''; for(let i=x;i<w;i+=10){ s+=`<line x1="${i}" y1="${h}" x2="${i+ (h-y)}" y2="${y}" stroke="#7a9a88" stroke-width="1"/>`; } return s;
+}
 function buildToolGrid(){
   const grid=document.getElementById('toolGrid'); grid.innerHTML='';
   Object.keys(TOOL_DEFS).forEach(type=>{
@@ -750,19 +704,16 @@ document.getElementById('addToolBtn').addEventListener('click',()=>{
 function addTool(type){
   const it=currentItem();
   const def=TOOL_DEFS[type];
-  const newTool = {
+  it.tools.push({
     id:uid(), type, xf:0.5, yf:0.5, wf:def.wf, hf:def.hf, scale:1, rotationDeg:0, flipped:false,
     rampHeight: 0.6, rampLength: 1.2, rampWidth: 1.0, rampWeight: 0.8,
     viewMode: 'oblique',
     rampOrientationAngle: 0
-  };
-  it.tools.push(newTool);
-  persist(); 
-  renderToolsAndDims();
-  select('tool', newTool.id);
+  });
+  persist(); renderToolsAndDims();
 }
 
-/* ---- Dimension Line Creation & Repositioning ---- */
+/* ---- Dimension Line Creation & Repositioning Fix ---- */
 document.getElementById('dimModeBtn').addEventListener('click',()=>{
   const it=currentItem();
   if(!it || !it.photo){ toast('Add a photo first'); return; }
@@ -777,6 +728,7 @@ document.getElementById('dimModeBtn').addEventListener('click',()=>{
   }
 });
 
+/* ---- rendering overlay with synchronized scaling for canvas and export ---- */
 function stage(){ return document.getElementById('photoStage'); }
 function renderToolsAndDims(){
   const it=currentItem(); if(!it) return;
@@ -802,44 +754,49 @@ function buildToolEl(t){
     el.innerHTML = toolIconSVG(t.type);
   }
 
-  /* Explicit adjustment handles for ALL tools when selected */
   if(selected && selected.kind==='tool' && selected.id===t.id){
-    // Rotation logo handle
-    const hRot = document.createElement('div');
-    hRot.className = 'corner-handle rotate-handle';
-    hRot.style.left = '100%'; hRot.style.top = '0%';
-    hRot.title = "Rotate tool";
-    hRot.innerHTML = ROTATE_SVG;
-    attachToolCornerGesture(hRot, t, 'rotate');
-    el.appendChild(hRot);
+    const h1 = document.createElement('div');
+    h1.className='corner-handle';
+    h1.style.left='0%'; h1.style.top='0%';
+    h1.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M4 20v-5h5"/></svg>';
+    h1.dataset.toolid = t.id; h1.dataset.corner = 'topleft';
+    attachToolCornerGesture(h1, t, 'topleft');
+    el.appendChild(h1);
 
-    // Enlarge logo handle
-    const hScale = document.createElement('div');
-    hScale.className = 'corner-handle scale-handle';
-    hScale.style.left = '100%'; hScale.style.top = '100%';
-    hScale.title = "Enlarge / scale tool";
-    hScale.innerHTML = SCALE_SVG;
-    attachToolCornerGesture(hScale, t, 'scale');
-    el.appendChild(hScale);
+    const h2 = document.createElement('div');
+    h2.className='corner-handle';
+    h2.style.left='100%'; h2.style.top='100%';
+    h2.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    h2.dataset.toolid = t.id; h2.dataset.corner = 'bottomright';
+    attachToolCornerGesture(h2, t, 'bottomright');
+    el.appendChild(h2);
 
-    // Secondary scale/resize handle
-    const hResize = document.createElement('div');
-    hResize.className = 'corner-handle scale-handle';
-    hResize.style.left = '0%'; hResize.style.top = '0%';
-    hResize.title = "Enlarge / scale tool";
-    hResize.innerHTML = SCALE_SVG;
-    attachToolCornerGesture(hResize, t, 'scale');
-    el.appendChild(hResize);
+    if(t.type === 'door-fold'){
+      const hTR = document.createElement('div');
+      hTR.className='corner-handle';
+      hTR.style.background='#f08c00';
+      hTR.style.left='100%'; hTR.style.top='0%';
+      hTR.dataset.toolid = t.id; hTR.dataset.corner = 'topright';
+      attachToolCornerGesture(hTR, t, 'topright');
+      el.appendChild(hTR);
 
-    // 3D orientation tilt handle for 3D tools
+      const hBL = document.createElement('div');
+      hBL.className='corner-handle';
+      hBL.style.background='#f08c00';
+      hBL.style.left='0%'; hBL.style.top='100%';
+      hBL.dataset.toolid = t.id; hBL.dataset.corner = 'bottomleft';
+      attachToolCornerGesture(hBL, t, 'bottomleft');
+      el.appendChild(hBL);
+    }
+
     if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
-      const hOrient = document.createElement('div');
-      hOrient.className = 'corner-handle orient-handle';
-      hOrient.style.left = '0%'; hOrient.style.top = '100%';
-      hOrient.title = "Adjust 3D orientation angle";
-      hOrient.innerHTML = ORIENT_SVG;
-      attachToolCornerGesture(hOrient, t, 'orient');
-      el.appendChild(hOrient);
+      const h3 = document.createElement('div');
+      h3.className='corner-handle';
+      h3.style.background='#d9534f';
+      h3.style.left='100%'; h3.style.top='0%';
+      h3.dataset.toolid = t.id; h3.dataset.corner = 'point3';
+      attachToolCornerGesture(h3, t, 'point3');
+      el.appendChild(h3);
     }
   }
 
@@ -916,12 +873,14 @@ function initThreeToolCanvas(canvas, t){
     } else if(t.type === 'handrail-fold'){
       const group = new THREE.Group();
 
+      // Wall plate
       const plateGeo = new THREE.BoxGeometry(0.15, h * 1.2, 0.4);
       const plateMat = new THREE.MeshStandardMaterial({ color: 0xb8c9be, metalness: 0.8, roughness: 0.2 });
       const plate = new THREE.Mesh(plateGeo, plateMat);
       plate.position.set(-l/2, 0, 0);
       group.add(plate);
 
+      // D-Shape Handrail Path
       const curve = new THREE.CurvePath();
       const p1 = new THREE.Vector3(-l/2, h/2, 0);
       const p2 = new THREE.Vector3(l/2 - 0.2, h/2, 0);
@@ -937,6 +896,7 @@ function initThreeToolCanvas(canvas, t){
       const rail = new THREE.Mesh(tubeGeo, railMat);
       group.add(rail);
 
+      // Central reinforcing bar for D-shape foldable rail
       const midBarGeo = new THREE.CylinderGeometry(0.05 * depth, 0.05 * depth, h, 16);
       const midBar = new THREE.Mesh(midBarGeo, railMat);
       midBar.position.set(0, 0, 0);
@@ -953,13 +913,11 @@ function renderDim(d){
   const svg=document.getElementById('dimSvg');
   const x1=d.x1f*100, y1=d.y1f*100, x2=d.x2f*100, y2=d.y2f*100;
   const ns='http://www.w3.org/2000/svg';
-  
-  const isSel = selected && selected.kind==='dim' && selected.id===d.id;
   const line=document.createElementNS(ns,'line');
   line.setAttribute('x1',x1+'%'); line.setAttribute('y1',y1+'%');
   line.setAttribute('x2',x2+'%'); line.setAttribute('y2',y2+'%');
-  line.setAttribute('stroke', isSel ? '#4c8c6a':'#2c3832');
-  line.setAttribute('stroke-width', isSel ? '4.5' : '3.5');
+  line.setAttribute('stroke', selected&&selected.kind==='dim'&&selected.id===d.id? '#4c8c6a':'#2c3832');
+  line.setAttribute('stroke-width','3.5');
   line.setAttribute('stroke-dasharray','7 5');
   line.setAttribute('pointer-events','auto');
   line.setAttribute('cursor','grab');
@@ -970,14 +928,11 @@ function renderDim(d){
   ['1','2'].forEach(n=>{
     const h=document.createElement('div');
     h.className='dim-handle';
-    h.title = "Drag endpoint to adjust length and angle";
     h.style.left=(n==='1'?x1:x2)+'%'; h.style.top=(n==='1'?y1:y2)+'%';
     h.dataset.dim=d.id; h.dataset.end=n;
-    h.innerHTML = DIM_DOT_SVG;
     attachHandleGestures(h,d,n);
     layer.appendChild(h);
   });
-  
   const label=document.createElement('div');
   label.className='dim-label';
   label.dataset.dimline = d.id;
@@ -1014,47 +969,44 @@ function renderDim(d){
   layer.appendChild(label);
 }
 
-/* Tool gesture attach function supporting rotation and enlargement handles */
-function attachToolCornerGesture(handleEl, t, mode){
+/* Tool corner gesture with real 3D orientation angle mapping */
+function attachToolCornerGesture(handleEl, t, corner){
   handleEl.addEventListener('pointerdown', (e)=>{
     e.preventDefault(); e.stopPropagation();
     handleEl.setPointerCapture(e.pointerId);
-    select('tool', t.id);
+    const rect = stage().getBoundingClientRect();
 
     function onMove(ev){
-      const rect = stage().getBoundingClientRect();
       const cx = (ev.clientX - rect.left) / rect.width;
       const cy = (ev.clientY - rect.top) / rect.height;
 
-      if(mode === 'scale'){
+      if(corner === 'topleft'){
+        const dx = cx - t.xf;
+        const dy = cy - t.yf;
+        t.rotationDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+      } else if(corner === 'bottomright'){
         const dx = cx - t.xf;
         const dy = cy - t.yf;
         const dist = Math.hypot(dx, dy);
         t.scale = clamp(dist * 3.5, 0.2, 5);
-      } else if(mode === 'rotate'){
-        const dx = cx - t.xf;
-        const dy = cy - t.yf;
-        t.rotationDeg = Math.round(Math.atan2(dy, dx) * 180 / Math.PI);
-      } else if(mode === 'orient'){
+      } else if(corner === 'topright' || corner === 'bottomleft'){
+        const dx = Math.abs(cx - t.xf) * 2;
+        const dy = Math.abs(cy - t.yf) * 2;
+        t.wf = clamp(dx / (t.scale || 1), 0.05, 0.9);
+        t.hf = clamp(dy / (t.scale || 1), 0.05, 0.9);
+      } else if(corner === 'point3'){
         const dx = cx - t.xf;
         const dy = cy - t.yf;
         t.rampOrientationAngle = Math.round(Math.atan2(dy, dx) * 180 / Math.PI);
       }
-      
-      const el = document.querySelector(`.tool-el[data-id="${t.id}"]`);
-      if(el) positionToolEl(el, t);
-      if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
-        const c = el.querySelector('canvas');
-        if(c) initThreeToolCanvas(c, t);
-      }
+      persist();
+      renderToolsAndDims();
     }
 
     function onUp(ev){
-      try{ handleEl.releasePointerCapture(e.pointerId); }catch(err){}
+      handleEl.releasePointerCapture(e.pointerId);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
-      persist();
-      renderToolsAndDims();
     }
 
     document.addEventListener('pointermove', onMove);
@@ -1125,9 +1077,9 @@ stage().addEventListener('pointerdown', (e)=>{
       persist();
       dimCreatingState = null;
       document.getElementById('dimModeBtn').style.background = 'transparent';
-      toast('Dimension line created! Drag endpoints to adjust length or angle.');
-      renderToolsAndDims();
+      toast('Dimension line created! You can now drag endpoints or use nudges.');
       select('dim', newDim.id);
+      renderToolsAndDims();
     }
     return;
   }
@@ -1156,7 +1108,8 @@ stage().addEventListener('pointermove', (e)=>{
     dragDim.y1f = clamp(dragStartDim.y1f + dy, 0, 1);
     dragDim.x2f = clamp(dragStartDim.x2f + dx, 0, 1);
     dragDim.y2f = clamp(dragStartDim.y2f + dy, 0, 1);
-    updateSingleDimDOM(dragDim);
+    persist();
+    renderToolsAndDims();
     return;
   }
 
@@ -1167,6 +1120,7 @@ stage().addEventListener('pointermove', (e)=>{
   const dy = (e.clientY - dragStart.py) / rect.height;
   dragTool.xf = clamp(dragStart.xf + dx, 0, 1);
   dragTool.yf = clamp(dragStart.yf + dy, 0, 1);
+  persist();
   const el = document.querySelector('.tool-el[data-id="'+dragTool.id+'"]');
   if(el) positionToolEl(el, dragTool);
 });
@@ -1174,66 +1128,24 @@ stage().addEventListener('pointermove', (e)=>{
 stage().addEventListener('pointerup', (e)=>{
   if(dragTool){
     dragTool = null;
-    persist();
   }
   if(dragDim){
     dragDim = null;
-    persist();
   }
 });
-
-/* Directly update dimension DOM during drag without destroying pointer capture */
-function updateSingleDimDOM(d){
-  const x1 = d.x1f * 100, y1 = d.y1f * 100, x2 = d.x2f * 100, y2 = d.y2f * 100;
-  
-  const line = document.querySelector(`line[data-dimline="${d.id}"]`);
-  if(line){
-    line.setAttribute('x1', x1 + '%');
-    line.setAttribute('y1', y1 + '%');
-    line.setAttribute('x2', x2 + '%');
-    line.setAttribute('y2', y2 + '%');
-  }
-
-  const h1 = document.querySelector(`.dim-handle[data-dim="${d.id}"][data-end="1"]`);
-  if(h1){
-    h1.style.left = x1 + '%';
-    h1.style.top = y1 + '%';
-  }
-  const h2 = document.querySelector(`.dim-handle[data-dim="${d.id}"][data-end="2"]`);
-  if(h2){
-    h2.style.left = x2 + '%';
-    h2.style.top = y2 + '%';
-  }
-
-  const label = document.querySelector(`.dim-label[data-dimline="${d.id}"]`);
-  if(label){
-    label.style.left = ((x1 + x2) / 2) + '%';
-    label.style.top = ((y1 + y2) / 2 - 12) + '%';
-  }
-}
 
 function attachHandleGestures(h,d,end){
   h.addEventListener('pointerdown',(e)=>{
     e.preventDefault(); e.stopPropagation();
+    try { h.setPointerCapture(e.pointerId); } catch(err) {}
     select('dim', d.id);
-    h.setPointerCapture(e.pointerId);
-    
     function move(ev){
       const rect=stage().getBoundingClientRect();
       let xf=(ev.clientX-rect.left)/rect.width, yf=(ev.clientY-rect.top)/rect.height;
-      if(end==='1'){ d.x1f=clamp(xf,0,1); d.y1f=clamp(yf,0,1); } 
-      else { d.x2f=clamp(xf,0,1); d.y2f=clamp(yf,0,1); }
-      updateSingleDimDOM(d);
+      if(end==='1'){ d.x1f=clamp(xf,0,1); d.y1f=clamp(yf,0,1); } else { d.x2f=clamp(xf,0,1); d.y2f=clamp(yf,0,1); }
+      renderToolsAndDims();
     }
-    
-    function up(ev){ 
-      try{ h.releasePointerCapture(e.pointerId); }catch(err){}
-      document.removeEventListener('pointermove',move); 
-      document.removeEventListener('pointerup',up); 
-      persist();
-      renderToolsAndDims(); 
-    }
-    
+    function up(ev){ try{ h.releasePointerCapture(e.pointerId); }catch(err){} document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up); persist(); }
     document.addEventListener('pointermove',move);
     document.addEventListener('pointerup',up);
   });
@@ -1428,7 +1340,7 @@ document.getElementById('confirmModalOkBtn').addEventListener('click', ()=>{
 
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
-/* ================= EXPORT (Word Doc & Congruent Canvas Export) ================= */
+/* ================= EXPORT (Word Doc & Synchronized Scaling) ================= */
 function openExport(){
   const c=getCase(currentCaseId);
   document.getElementById('reportSubtitle').value = c.address||'';
@@ -1448,7 +1360,7 @@ function openExport(){
       img.style.width = '100%';
       img.style.maxWidth = '560px';
       img.style.height = 'auto';
-      renderComposite(it, false).then(url=>img.src=url);
+      renderComposite(it).then(url=>img.src=url);
       div.appendChild(img);
     }
     list.appendChild(div);
@@ -1467,15 +1379,43 @@ function openExport(){
   });
 });
 
-/* Render high-resolution composite canvas image congruent with modification section */
+function drawSvgToolOnCanvas(ctx, t, W, H){
+  return new Promise((resolve)=>{
+    const w = t.wf * t.scale * W;
+    const h = t.hf * t.scale * H;
+    let svgContent = toolIconSVG(t.type);
+    if(!svgContent.includes('xmlns')){
+      svgContent = svgContent.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+    const blob = new Blob([svgContent], {type: 'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      ctx.save();
+      ctx.translate(t.xf * W, t.yf * H);
+      ctx.rotate(t.rotationDeg * Math.PI / 180);
+      ctx.scale(t.flipped ? -1 : 1, 1);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      URL.revokeObjectURL(url);
+      resolve();
+    };
+    img.onerror = () => {
+      drawToolOnCanvas(ctx, t, W, H);
+      URL.revokeObjectURL(url);
+      resolve();
+    };
+    img.src = url;
+  });
+}
+
 function renderComposite(it, skipText=false){
   return new Promise((resolve)=>{
     if(!it.photo){ resolve(''); return; }
     const img=new Image();
     img.onload=async ()=>{
       const canvas=document.createElement('canvas');
-      canvas.width=img.naturalWidth || 1200; 
-      canvas.height=img.naturalHeight || 900;
+      canvas.width=img.naturalWidth; canvas.height=img.naturalHeight;
       const ctx=canvas.getContext('2d');
       ctx.drawImage(img,0,0);
       
@@ -1500,7 +1440,7 @@ function renderComposite(it, skipText=false){
             });
           }
         } else {
-          drawToolOnCanvas(ctx, t, canvas.width, canvas.height);
+          await drawSvgToolOnCanvas(ctx, t, canvas.width, canvas.height);
         }
       }
 
@@ -1677,100 +1617,66 @@ function drawRealisticToolShape(ctx,type,w,h){
 function drawDimOnCanvas(ctx,d,W,H, skipText=false){
   const x1=d.x1f*W, y1=d.y1f*H, x2=d.x2f*W, y2=d.y2f*H;
   ctx.save();
-  ctx.strokeStyle='#2c3832'; 
-  ctx.lineWidth=Math.max(3, W * 0.005); 
-  ctx.setLineDash([W*0.012, W*0.008]);
+  ctx.strokeStyle='#2c3832'; ctx.lineWidth=3; ctx.setLineDash([10,6]);
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
-  
-  // Endpoint dots
-  ctx.setLineDash([]);
-  ctx.fillStyle='#4c8c6a'; ctx.strokeStyle='#ffffff'; ctx.lineWidth=Math.max(2, W*0.003);
-  const handleR = Math.max(7, W * 0.012);
-  ctx.beginPath(); ctx.arc(x1, y1, handleR, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x2, y2, handleR, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-
   if(!skipText && d.label){
+    ctx.fillStyle='rgba(226,234,229,0.95)'; ctx.strokeStyle='#4c8c6a'; ctx.lineWidth=1.5;
+    ctx.font='bold 16px sans-serif';
     const tx=(x1+x2)/2, ty=(y1+y2)/2;
-    const fontSize = Math.max(14, Math.round(W * 0.022));
-    ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     const m=ctx.measureText(d.label);
-    const padX = fontSize * 0.6;
-    const padY = fontSize * 0.4;
-    const pw = m.width + padX * 2;
-    const ph = fontSize + padY * 2;
-    
-    // Background box matching editor style
-    ctx.fillStyle = 'rgba(226, 234, 229, 0.95)';
-    ctx.strokeStyle = '#4c8c6a';
-    ctx.lineWidth = Math.max(1.5, W * 0.002);
-    
-    const bx = tx - pw/2;
-    const by = ty - ph/2 - 12;
-    
-    ctx.beginPath();
-    ctx.roundRect(bx, by, pw, ph, 6);
-    ctx.fill();
-    ctx.stroke();
-    
-    ctx.fillStyle = '#2c3832';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(d.label, tx, by + ph/2);
+    const pw=m.width+16, ph=28;
+    ctx.fillRect(tx - pw/2, ty - ph/2, pw, ph);
+    ctx.strokeRect(tx - pw/2, ty - ph/2, pw, ph);
+    ctx.fillStyle='#2c3832'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(d.label, tx, ty);
   }
   ctx.restore();
 }
 
-/* Word Document (.doc / .docx) export with exact image congruency and editable text fields */
+/* Word Document (.doc / .docx) export with proper HTML MIME type for Microsoft Word compatibility */
 document.getElementById('exportDocxBtn').addEventListener('click', async ()=>{
   const c=getCase(currentCaseId);
   let htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>YCH Home Modification Report</title><style>
     body { font-family: Arial, sans-serif; line-height: 1.5; color: #2c3832; padding: 20px; }
     h1 { color: #4c8c6a; font-size: 22px; }
-    h3 { color: #3b6d53; font-size: 16px; margin-top: 15px; }
+    h3 { color: #3b6d53; font-size: 16px; margin-top: 20px; }
     p { font-size: 14px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-    td, th { padding: 8px; border: 1px solid #b8c9be; text-align: left; }
-    .edit-box { background-color: #f3f7f4; padding: 10px; border-radius: 6px; border: 1px solid #b8c9be; font-size: 14px; margin-top: 8px; }
   </style></head><body>`;
   
   htmlContent += `<h1>${escapeHtml(document.getElementById('reportTitle').value)} ${escapeHtml(c.address)}</h1>`;
   
-  htmlContent += `<table style="margin-bottom: 20px;">
-    <tr><td><b>Visit Date:</b> ${escapeHtml(c.visitDate)}</td></tr>
-    <tr><td><b>Materials:</b> ${escapeHtml(c.materialsText)} | <b>Rail Diameter:</b> ${escapeHtml(c.railDiameter)}</td></tr>
+  htmlContent += `<table style="width: 100%; border-collapse: collapse; border: 1px solid transparent; margin-bottom: 20px;">
+    <tr><td style="padding: 5px; border: 1px solid transparent;"><b>Visit Date:</b> ${escapeHtml(c.visitDate)}</td></tr>
+    <tr><td style="padding: 5px; border: 1px solid transparent;"><b>Materials:</b> ${escapeHtml(c.materialsText)} | <b>Rail Diameter:</b> ${escapeHtml(c.railDiameter)}</td></tr>
   </table><hr style="border: none; border-top: 1px solid #b8c9be; margin: 15px 0;">`;
 
   for(let i=0; i<c.items.length; i++){
     const it = c.items[i];
+    htmlContent += `<table style="width: 100%; border-collapse: collapse; border: 1px solid transparent; page-break-inside: avoid; margin-bottom: 30px;">`;
     
-    htmlContent += `<div style="page-break-inside: avoid; margin-bottom: 30px;">`;
-    htmlContent += `<h3 style="color: #3b6d53; font-size: 16pt; margin: 0 0 10px 0;">Diagram ${i+1}</h3>`;
+    htmlContent += `<tr><td style="padding: 10px; border: 1px solid transparent; font-size: 14px;">
+      <h3 style="color: #3b6d53; font-size: 16pt; margin: 0 0 10px 0;">Diagram ${i+1}</h3>
+      <p style="font-size: 14pt; margin: 0;">${escapeHtml(it.description)}</p>
+    </td></tr>`;
     
-    // Exact congruent image output
     if(it.photo){
       const dataUrl = await renderComposite(it, false);
-      htmlContent += `<div style="text-align: center; margin: 10px 0;">
-        <img src="${dataUrl}" style="max-width: 100%; width: 560px; height: auto; border: 1px solid #b8c9be; border-radius: 8px;" />
-      </div>`;
-    }
-
-    // Editable text block in Word for description and measurements
-    htmlContent += `<div class="edit-box">
-      <b>Modification Details (Editable in Word):</b><br/>
-      <div contenteditable="true" style="margin-top:4px;">${escapeHtml(it.description)}</div>
-    </div>`;
-
-    if(it.dimensionLines && it.dimensionLines.length > 0){
-      htmlContent += `<div style="margin-top:8px;"><b>Dimension Labels & Measurements:</b><ul>`;
-      it.dimensionLines.forEach((d, dIdx)=>{
-        if(d.label){
-          htmlContent += `<li>Line ${dIdx+1}: <span contenteditable="true"><b>${escapeHtml(d.label)}</b></span></li>`;
-        }
+      let imgH = 420;
+      let imgW = 560;
+      await new Promise(res => {
+         const img = new Image();
+         img.onload = () => { 
+           imgH = (img.naturalHeight / img.naturalWidth) * imgW; 
+           res(); 
+         };
+         img.src = dataUrl;
       });
-      htmlContent += `</ul></div>`;
-    }
 
-    htmlContent += `</div><hr style="border: none; border-top: 1px dashed #b8c9be; margin: 20px 0;">`;
+      htmlContent += `<tr><td style="padding: 10px; border: 1px solid transparent; text-align: center; vertical-align: middle;">
+        <img src="${dataUrl}" width="${imgW}" height="${imgH}" style="width: ${imgW}px; height: ${imgH}px; display: block; margin: 0 auto; border: 1px solid #b8c9be; border-radius: 8px;" />
+      </td></tr>`;
+    }
+    htmlContent += `</table>`;
   }
   htmlContent += `</body></html>`;
 
