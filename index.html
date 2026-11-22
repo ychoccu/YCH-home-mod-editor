@@ -18,6 +18,8 @@
   --text:#2c3832;
   --text-dim:#63796e;
   --line:#b8c9be;
+  --cal-h:#2563eb;
+  --cal-v:#d97706;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
@@ -32,6 +34,7 @@ header.topbar h1{font-size:16px;margin:0;flex:1;font-weight:600;letter-spacing:.
 .btn-icon:active{background:var(--panel-2);}
 .content{padding:16px;flex:1;}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans);}
+.btn:disabled{opacity:0.6;cursor:not-allowed;}
 .btn-primary{background:var(--accent);color:#ffffff;}
 .btn-primary:active{background:var(--accent-dim);}
 .btn-outline{background:transparent;border:1px solid var(--line);color:var(--text);}
@@ -41,7 +44,7 @@ header.topbar h1{font-size:16px;margin:0;flex:1;font-weight:600;letter-spacing:.
 .btn-block{width:100%;}
 .btn-sm{padding:8px 10px;font-size:12px;border-radius:8px;}
 label.field-label{display:block;font-size:12px;color:var(--text-dim);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.06em;}
-input[type=text],input[type=number],textarea,select{
+input[type=text],input[type=number],input[type=date],textarea,select{
   width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
   border-radius:8px;padding:10px 12px;font-size:15px;font-family:var(--sans);
 }
@@ -61,19 +64,25 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 .editor-wrap{padding:12px 12px 0;}
 .toolrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
 #photoStage{position:relative;width:100%;aspect-ratio:4/3;background:#e2eae5 repeating-linear-gradient(45deg,#dbe5e0,#dbe5e0 10px,#e2eae5 10px,#e2eae5 20px);border-radius:12px;overflow:hidden;border:1px solid var(--line);touch-action:none;}
-#photoStage video, #photoStage img#stagePhoto{width:100%;height:100%;object-fit:fill;display:block;position:absolute;top:0;left:0;}
+#photoStage img#stagePhoto{width:100%;height:100%;object-fit:contain;display:block;position:absolute;top:0;left:0;}
 .stage-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:13px;text-align:center;padding:20px;pointer-events:none;}
-.tool-el{position:absolute;transform-origin:center center;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;}
+#toolLayer{position:absolute;inset:0;pointer-events:none;z-index:10;}
+.tool-el{position:absolute;transform-origin:center center;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
 .tool-el.selected{outline:2px dashed var(--accent);outline-offset:4px;}
 .tool-el svg{width:100%;height:100%;overflow:visible;}
-#dimSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+#dimSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;}
 .corner-handle{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--accent);border:2px solid #ffffff;touch-action:none;pointer-events:auto;cursor:pointer;z-index:15;box-shadow:0 2px 6px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;}
 .dim-handle{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--accent);border:2px solid #ffffff;touch-action:none;pointer-events:auto;cursor:grab;z-index:15;box-shadow:0 2px 6px rgba(0,0,0,0.2);}
+.dim-handle.cal-h{background:var(--cal-h);}
+.dim-handle.cal-v{background:var(--cal-v);}
+.dim-temp-dot{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--accent);border:2px solid #ffffff;pointer-events:none;z-index:16;box-shadow:0 2px 6px rgba(0,0,0,0.3);}
 .dim-label{position:absolute;background:rgba(226,234,229,.95);color:var(--text);font-family:var(--mono);font-size:14px;padding:3px 6px;border-radius:5px;border:1px solid var(--accent);pointer-events:auto;white-space:nowrap;transform:translate(-50%,-50%);z-index:12;}
-.dim-label input{background:transparent;border:none;outline:none;font-family:var(--mono);font-size:14px;color:var(--text);width:120px;text-align:center;}
+.dim-label.cal-h{border-color:var(--cal-h);background:rgba(239,246,255,0.96);}
+.dim-label.cal-v{border-color:var(--cal-v);background:rgba(255,251,235,0.96);}
+.dim-label input{background:transparent;border:none;outline:none;font-family:var(--mono);font-size:14px;color:var(--text);width:128px;text-align:center;}
 .controldock{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px 14px;display:none;}
 .controldock.show{display:block;}
-.dock-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.dock-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
 .nudgepad{display:grid;grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,32px);gap:2px;}
 .nudgepad button{background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:6px;font-size:14px;}
 .dock-actions{display:flex;gap:6px;flex-wrap:wrap;}
@@ -81,8 +90,8 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 .diagram-caption b{color:var(--accent);}
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:100;}
 .modal-backdrop.show{display:flex;}
-.modal{background:var(--panel);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:18px;max-height:82vh;overflow-y:auto;}
-.modal h3{margin:0 0 14px;font-size:16px;}
+.modal{background:var(--panel);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:18px;max-height:88vh;overflow-y:auto;}
+.modal h3{margin:0 0 12px;font-size:16px;}
 .template-card{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;}
 .template-card:active{border-color:var(--accent);}
 .template-card .tmpl-title{font-size:13px;color:var(--text-dim);margin-bottom:8px;}
@@ -98,7 +107,30 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 .export-item p{margin:0;font-size:13px;color:var(--text-dim);white-space:pre-wrap;}
 .badge{display:inline-block;background:var(--panel-2);color:var(--text-dim);font-size:11px;padding:2px 8px;border-radius:999px;margin-left:6px;}
 ::-webkit-scrollbar{width:0;height:0;}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:10px;font-size:13px;z-index:200;max-width:80%;text-align:center;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:10px;font-size:13px;z-index:260;max-width:86%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,0.16);}
+
+/* ---- Dual-Axis (H & V) Metric3D Calibration Modal ---- */
+.cal-axis-card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+.cal-axis-card.axis-h{border-left:4px solid var(--cal-h);}
+.cal-axis-card.axis-v{border-left:4px solid var(--cal-v);}
+.cal-axis-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.cal-axis-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;}
+.cal-status-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel-2);color:var(--text-dim);font-weight:600;}
+.cal-status-pill.ready{background:#d7efe0;color:#286843;}
+.cal-presets{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px;}
+.cal-chip{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:5px 8px;font-size:11px;font-weight:600;cursor:pointer;}
+.cal-chip:active,.cal-chip.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.cal-input-row{display:flex;gap:8px;align-items:center;}
+.cal-input-row input{flex:1;padding:8px 10px;font-size:14px;}
+.cal-unit-toggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none;}
+.cal-unit-toggle button{border:none;background:var(--panel-2);color:var(--text-dim);padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;}
+.cal-unit-toggle button.active{background:var(--accent);color:#fff;}
+.depth-progress-wrap{margin-top:10px;display:none;}
+.depth-progress-bar{width:100%;height:7px;background:var(--panel-2);border-radius:999px;overflow:hidden;border:1px solid var(--line);}
+.depth-progress-fill{height:100%;width:0%;background:var(--accent);transition:width 0.2s ease;}
+.depth-preview-box{margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#1b2420;display:none;}
+.depth-preview-box canvas{width:100%;height:auto;display:block;}
+.depth-preview-legend{display:flex;justify-content:space-between;padding:5px 10px;font-size:11px;color:#d1ded7;background:#161e1a;}
 </style>
 </head>
 <body>
@@ -166,16 +198,15 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
       <label class="field-label" id="stageLabel">Site photo &amp; 3D Tools (Touch photo to add dimension points)</label>
       <div id="photoStage">
         <div class="stage-hint" id="stageHint">No photo yet — take one or import from your album (Supports up to 10MB)</div>
-        <video id="camVideo" autoplay playsinline muted style="display:none"></video>
-        <img id="stagePhoto" style="display:none; width:100%; height:100%; object-fit:contain; position:absolute; top:0; left:0;">
+        <img id="stagePhoto" style="display:none;">
         <svg id="dimSvg"></svg>
-        <div id="toolLayer" style="position:absolute;inset:0;"></div>
+        <div id="toolLayer"></div>
       </div>
       <div class="toolrow" style="margin-top:10px">
         <button class="btn btn-outline btn-sm" id="camBtn">📷 Camera</button>
-        <button class="btn btn-outline btn-sm" id="captureBtn" style="display:none">Capture</button>
         <button class="btn btn-outline btn-sm" id="importBtn">🖼 Import (up to 10MB)</button>
         <input type="file" id="fileInput" accept="image/*,.heic,.heif" style="display:none">
+        <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none">
         <button class="btn btn-ghost btn-sm" id="addToolBtn">+ Add tool</button>
         <button class="btn btn-outline btn-sm" id="dimModeBtn" style="border-style:dashed;">📏 Tap photo for Dim</button>
       </div>
@@ -215,9 +246,10 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
         </div>
       </div>
       <div class="dock-row" id="dimDock" style="display:none; margin-top:6px;">
-        <div style="font-size:12px;color:var(--text-dim)">Dimension line selected</div>
-        <div class="dock-actions">
-          <button class="btn btn-primary btn-sm" id="aiEstBtn">AI estimate length</button>
+        <div style="font-size:12px;color:var(--text-dim);width:100%;margin-bottom:2px;" id="dimStatusText">Dimension line selected</div>
+        <div class="dock-actions" style="width:100%;">
+          <button class="btn btn-primary btn-sm" id="aiEstBtn">✨ AI 3D Estimate</button>
+          <button class="btn btn-outline btn-sm" id="calDimBtn" style="border-color:var(--accent);color:var(--accent);">🎯 Calibrate (H+V)</button>
           <button class="btn btn-ghost btn-sm" id="editLabelBtn">Edit label</button>
           <button class="btn btn-danger btn-sm" data-act="delDim">Delete</button>
         </div>
@@ -244,7 +276,7 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
       <input type="text" id="materialsText" placeholder="Materials to be used" style="margin-bottom:8px">
       <input type="text" id="railDiameter" placeholder="Diameter of the rail">
       <hr class="rule">
-      <button class="btn btn-primary btn-block" id="exportDocxBtn">Export as Word (.doc / .docx)</button>
+      <button class="btn btn-primary btn-block" id="exportDocxBtn">Export as Word (.doc)</button>
     </div>
   </section>
 
@@ -302,6 +334,100 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
   </div>
 </div>
 
+<!-- Dual-Axis (1) Horizontal & (2) Vertical Depth Anything V3 Calibration Modal -->
+<div class="modal-backdrop" id="calibrateModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <h3 style="margin:0;">🎯 Depth Anything V3 H+V Calibration</h3>
+      <div class="cal-unit-toggle">
+        <button type="button" class="active" data-unit="in" id="calUnitIn">in (")</button>
+        <button type="button" data-unit="cm" id="calUnitCm">cm</button>
+      </div>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-dim);line-height:1.45;margin-bottom:10px;">
+      Plot <b>(1) Horizontal</b> and <b>(2) Vertical</b> reference lines on known room/furniture features. Paired with <b>Depth Anything V3</b> &amp; automatic EXIF 35mm lens de-canonicalization, dual-axis calibration corrects wall angles &amp; perspective across the room.
+    </div>
+
+    <!-- Step (1) Horizontal Calibration Line -->
+    <div class="cal-axis-card axis-h">
+      <div class="cal-axis-head">
+        <div class="cal-axis-title" style="color:var(--cal-h);">
+          <span>(1) Horizontal Line</span>
+          <span class="cal-status-pill" id="calHStatus">Not plotted</span>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="assignSelectedHBtn" style="padding:5px 8px;font-size:11px;">Use selected</button>
+          <button type="button" class="btn btn-outline btn-sm" id="plotCalHBtn" style="padding:5px 8px;font-size:11px;border-color:var(--cal-h);color:var(--cal-h);">↔ Plot H-Line</button>
+        </div>
+      </div>
+      <div class="cal-presets" id="calPresetsH">
+        <button type="button" class="cal-chip" data-axis="H" data-in="8">8" Tile</button>
+        <button type="button" class="cal-chip" data-axis="H" data-in="12">12" Tile</button>
+        <button type="button" class="cal-chip" data-axis="H" data-in="8.27">A4 W (8.3")</button>
+        <button type="button" class="cal-chip" data-axis="H" data-in="15">Toilet W (15")</button>
+        <button type="button" class="cal-chip" data-axis="H" data-in="18">18" Rail</button>
+        <button type="button" class="cal-chip" data-axis="H" data-in="30">Door (30")</button>
+        <button type="button" class="cal-chip" data-axis="H" data-in="32">Door (32")</button>
+      </div>
+      <div class="cal-input-row">
+        <input type="number" id="calHInput" inputmode="decimal" step="0.1" min="0.1" placeholder="Horizontal real length">
+        <span style="font-size:12px;color:var(--text-dim);font-weight:600;min-width:26px;" class="cal-unit-suffix">in</span>
+      </div>
+    </div>
+
+    <!-- Step (2) Vertical Calibration Line -->
+    <div class="cal-axis-card axis-v">
+      <div class="cal-axis-head">
+        <div class="cal-axis-title" style="color:var(--cal-v);">
+          <span>(2) Vertical Line</span>
+          <span class="cal-status-pill" id="calVStatus">Not plotted</span>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="assignSelectedVBtn" style="padding:5px 8px;font-size:11px;">Use selected</button>
+          <button type="button" class="btn btn-outline btn-sm" id="plotCalVBtn" style="padding:5px 8px;font-size:11px;border-color:var(--cal-v);color:var(--cal-v);">↕ Plot V-Line</button>
+        </div>
+      </div>
+      <div class="cal-presets" id="calPresetsV">
+        <button type="button" class="cal-chip" data-axis="V" data-in="8">8" Tile</button>
+        <button type="button" class="cal-chip" data-axis="V" data-in="12">12" Tile</button>
+        <button type="button" class="cal-chip" data-axis="V" data-in="11.69">A4 H (11.7")</button>
+        <button type="button" class="cal-chip" data-axis="V" data-in="16">Toilet H (16")</button>
+        <button type="button" class="cal-chip" data-axis="V" data-in="32">Basin H (32")</button>
+        <button type="button" class="cal-chip" data-axis="V" data-in="80">Door H (80")</button>
+      </div>
+      <div class="cal-input-row">
+        <input type="number" id="calVInput" inputmode="decimal" step="0.1" min="0.1" placeholder="Vertical real length">
+        <span style="font-size:12px;color:var(--text-dim);font-weight:600;min-width:26px;" class="cal-unit-suffix">in</span>
+      </div>
+    </div>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text);cursor:pointer;">
+      <input type="checkbox" id="calUseAiDepth" checked style="width:18px;height:18px;accent-color:var(--accent);">
+      <span>Use Depth Anything V3 3D Depth (auto EXIF 35mm focal de-canonicalization)</span>
+    </label>
+
+    <div class="depth-progress-wrap" id="calProgressWrap">
+      <div style="font-size:12px;color:var(--accent);margin-bottom:5px;font-weight:600;" id="calProgressLabel">Loading Depth Anything V3...</div>
+      <div class="depth-progress-bar"><div class="depth-progress-fill" id="calProgressFill"></div></div>
+    </div>
+
+    <div class="depth-preview-box" id="depthPreviewBox">
+      <canvas id="depthPreviewCanvas"></canvas>
+      <div class="depth-preview-legend">
+        <span>Closer (foreground)</span>
+        <span id="depthModelBadge">Depth Anything V3 Small</span>
+        <span>Farther (background)</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button type="button" class="btn btn-outline" data-close="calibrateModal" style="flex:1;">Cancel</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="toggleDepthPreviewBtn" style="display:none;">👁 Depth Map</button>
+      <button type="button" class="btn btn-primary" id="applyCalibrateBtn" style="flex:1.5;">Apply H+V Calibration</button>
+    </div>
+  </div>
+</div>
+
 <!-- Delete Confirmation Modal -->
 <div class="modal-backdrop" id="confirmModal">
   <div class="modal" style="border-radius:16px; padding:20px; text-align:center;">
@@ -317,27 +443,640 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 (function(){
 "use strict";
 
+/* ================= AI DEPTH ENGINE (Depth Anything V3 + EXIF 35mm De-Canonicalization) ================= */
+// 1) Default On-Device Depth Anything V3 Model (Zero Server Setup):
+//    Runs Depth Anything V3 Small ONNX directly in your mobile browser via Transformers.js v4.
+//    Uses WebGPU fp16 (~53 MB) when available on mobile, else 8-bit quantized WASM (~29 MB),
+//    with automatic fallback to official onnx-community/depth-anything-v3-small, and caches offline.
+//    Automatically reads phone camera EXIF 35mm focal length to de-canonicalize depth (Z = depth * f_px / 300).
+// 2) Optional Cloud Upgrade:
+//    If you deploy a cloud GPU depth endpoint, paste its URL below to use it automatically.
+const DEPTH_API_CONFIG = {
+  endpointUrl: "", // Optional cloud URL, leave "" to use built-in on-device Depth Anything V3
+  apiKey: ""
+};
+
+const ON_DEVICE_DA3_MODEL = "en970/depth-anything-v3-small-onnx";
+const ON_DEVICE_DA3_FALLBACK = "onnx-community/depth-anything-v3-small";
+const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4";
+
+// In-memory cache for depth maps (per photo, avoids storage quota limits)
+const depthMapCache = new Map();
+let localDepthPipelinePromise = null;
+let activeLocalBackendLabel = "Depth Anything V3 Small";
+
+function getPhotoCacheKey(it){
+  if(!it || !it.photo) return '';
+  return `${it.id}:${it.photo.length}:${it.photo.slice(-32)}`;
+}
+
+/* ---- JPEG EXIF 35mm Focal Length Extractor (reads phone native camera focal length) ---- */
+function extractExifFocal35mm(arrayBuffer){
+  try{
+    const view = new DataView(arrayBuffer);
+    if(view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return null;
+    let offset = 2;
+    while(offset + 4 < view.byteLength){
+      const marker = view.getUint16(offset, false);
+      offset += 2;
+      if(marker === 0xFFDA || marker === 0xFFD9) break; // Start of Scan / End of Image
+      if((marker & 0xFF00) !== 0xFF00) break;
+      const len = view.getUint16(offset, false);
+      if(len < 2 || offset + len > view.byteLength) break;
+
+      if(marker === 0xFFE1){
+        // Check for "Exif\0\0" header; skip non-Exif APP1 blocks (such as XMP)
+        if(offset + 8 <= view.byteLength && view.getUint32(offset + 2, false) === 0x45786966){
+          const tiffStart = offset + 8;
+          const little = view.getUint16(tiffStart, false) === 0x4949;
+          const firstIfd = tiffStart + view.getUint32(tiffStart + 4, little);
+          const readEntries = (dirStart) => {
+            if(dirStart + 2 > view.byteLength) return {};
+            const count = view.getUint16(dirStart, little);
+            const map = {};
+            for(let i = 0; i < count; i++){
+              const entry = dirStart + 2 + i * 12;
+              if(entry + 12 > view.byteLength) break;
+              const tag = view.getUint16(entry, little);
+              const type = view.getUint16(entry + 2, little);
+              const valOff = entry + 8;
+              if(type === 3){
+                map[tag] = view.getUint16(valOff, little);
+              } else if(type === 4){
+                map[tag] = view.getUint32(valOff, little);
+              } else if(type === 5){
+                // RATIONAL (two uint32s: numerator / denominator)
+                const ratOff = tiffStart + view.getUint32(valOff, little);
+                if(ratOff + 8 <= view.byteLength){
+                  const num = view.getUint32(ratOff, little);
+                  const den = view.getUint32(ratOff + 4, little);
+                  if(den > 0) map[tag] = num / den;
+                }
+              }
+            }
+            return map;
+          };
+          const ifd0 = readEntries(firstIfd);
+          if(ifd0[0x8769]){
+            const exifIfd = readEntries(tiffStart + ifd0[0x8769]);
+            const f35 = exifIfd[0xA405]; // FocalLengthIn35mmFilm (exact 35mm equivalent)
+            if(f35 && f35 >= 12 && f35 <= 200) return f35;
+          }
+          return null;
+        }
+      }
+      offset += len;
+    }
+  }catch(e){}
+  return null;
+}
+
+function resizeDataUrlToJpegBlob(dataUrl, maxDim = 1024, quality = 0.85){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if(Math.max(w, h) > maxDim){
+        const ratio = maxDim / Math.max(w, h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        blob => blob ? resolve(blob) : reject(new Error('Image compression failed')),
+        'image/jpeg',
+        quality
+      );
+    };
+    img.onerror = () => reject(new Error('Could not read photo'));
+    img.src = dataUrl;
+  });
+}
+
+function resizeDataUrlToDataUrl(dataUrl, maxDim = 512, quality = 0.88){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if(Math.max(w, h) > maxDim){
+        const ratio = maxDim / Math.max(w, h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), width: w, height: h });
+    };
+    img.onerror = () => reject(new Error('Could not read photo'));
+    img.src = dataUrl;
+  });
+}
+
+async function optimizeImportedPhoto(file, maxDim = 1600, quality = 0.85){
+  let focal35mm = null;
+  try{
+    const buf = await file.slice(0, 262144).arrayBuffer();
+    focal35mm = extractExifFocal35mm(buf);
+  }catch(e){}
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.onload = () => {
+      const rawDataUrl = reader.result;
+      const img = new Image();
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if(!w || !h){ reject(new Error('Unsupported image format')); return; }
+        if(Math.max(w, h) > maxDim){
+          const ratio = maxDim / Math.max(w, h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        try {
+          resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), focal35mm });
+        } catch(err){
+          resolve({ dataUrl: rawDataUrl, focal35mm });
+        }
+      };
+      img.onerror = () => reject(new Error('Unsupported image format (e.g. HEIC on this browser). Please convert to JPEG/PNG.'));
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function decodeGzipUint16(base64Gzip){
+  const binary = Uint8Array.from(atob(base64Gzip), c => c.charCodeAt(0));
+  if(typeof DecompressionStream === 'undefined'){
+    throw new Error('Browser does not support DecompressionStream');
+  }
+  const ds = new DecompressionStream('gzip');
+  const stream = new Blob([binary]).stream().pipeThrough(ds);
+  const buffer = await new Response(stream).arrayBuffer();
+  return new Uint16Array(buffer);
+}
+
+/* ---- Load On-Device Depth Anything V3 Small (Transformers.js v4) ---- */
+async function getLocalDepthPipeline(onProgress){
+  if(!localDepthPipelinePromise){
+    localDepthPipelinePromise = (async () => {
+      if(onProgress) onProgress(5, 'Initializing Depth Anything V3 engine...');
+      const tf = await import(TRANSFORMERS_CDN);
+      if(tf.env){
+        tf.env.allowLocalModels = false;
+        tf.env.useBrowserCache = true;
+      }
+
+      const makeProgressCb = (sizeHint) => (info) => {
+        if(!onProgress || !info) return;
+        if(info.status === 'progress' && typeof info.progress === 'number'){
+          const pct = Math.max(8, Math.min(92, Math.round(info.progress)));
+          onProgress(pct, `Downloading Depth Anything V3 (${sizeHint}, cached offline): ${pct}%`);
+        } else if(info.status === 'ready'){
+          onProgress(95, 'Depth Anything V3 ready — analyzing room geometry...');
+        }
+      };
+
+      // Prefer WebGPU fp16 (~53 MB) on modern mobile phones; automatically fall back to 8-bit WASM (~29 MB)
+      let hasWebGPU = false;
+      try{
+        if(typeof navigator !== 'undefined' && navigator.gpu){
+          const adapter = await navigator.gpu.requestAdapter();
+          if(adapter) hasWebGPU = true;
+        }
+      }catch(e){}
+
+      if(hasWebGPU){
+        try{
+          activeLocalBackendLabel = "Depth Anything V3 Small (WebGPU)";
+          return await tf.pipeline('depth-estimation', ON_DEVICE_DA3_MODEL, {
+            device: 'webgpu',
+            dtype: 'fp16',
+            progress_callback: makeProgressCb('~53 MB')
+          });
+        }catch(gpuErr){
+          console.warn('WebGPU DA3 fp16 init failed, trying quantized WASM:', gpuErr);
+        }
+      }
+
+      try{
+        activeLocalBackendLabel = "Depth Anything V3 Small (WASM 8-bit)";
+        return await tf.pipeline('depth-estimation', ON_DEVICE_DA3_MODEL, {
+          device: 'wasm',
+          progress_callback: makeProgressCb('~29 MB')
+        });
+      }catch(quantErr){
+        console.warn('Quantized DA3 init failed, falling back to official onnx-community DA3-Small:', quantErr);
+      }
+
+      activeLocalBackendLabel = "Depth Anything V3 Small (FP32)";
+      return await tf.pipeline('depth-estimation', ON_DEVICE_DA3_FALLBACK, {
+        device: hasWebGPU ? 'webgpu' : 'wasm',
+        dtype: 'fp32',
+        progress_callback: makeProgressCb('~105 MB')
+      });
+    })().catch(err => {
+      localDepthPipelinePromise = null;
+      throw err;
+    });
+  }
+  return localDepthPipelinePromise;
+}
+
+/* ---- De-canonicalize Depth Anything V3 Output using Phone EXIF 35mm Focal Length ---- */
+function buildMetricDepthFromDA3(rawDepthArr, width, height, focal35mm){
+  const n = width * height;
+  // Automatically use phone camera EXIF 35mm focal length; fallback to 26mm standard mobile lens if EXIF is missing
+  const hasExifFocal = !!(focal35mm && focal35mm >= 12 && focal35mm <= 200);
+  const f35 = hasExifFocal ? focal35mm : 26;
+  const focalPx = (f35 / 36.0) * Math.max(width, height);
+
+  // Depth Anything V3 canonical depth -> metric depth de-canonicalization:
+  //   Z_metric = Z_da3 * (focal_px / 300)
+  // De-canonicalizes canonical camera depth (f_canon = 300px) to your phone's actual lens focal length.
+  const focalScale = focalPx / 300.0;
+
+  const depthMeters = new Float32Array(n);
+  let minD = Infinity, maxD = -Infinity;
+  for(let i = 0; i < n; i++){
+    const raw = rawDepthArr[i];
+    const z = Number.isFinite(raw) ? clamp(raw * focalScale, 0.15, 25.0) : 2.0;
+    depthMeters[i] = z;
+    if(z < minD) minD = z;
+    if(z > maxD) maxD = z;
+  }
+
+  return {
+    depthMeters,
+    width,
+    height,
+    focal_length_px: focalPx,
+    focal35mmUsed: f35,
+    hasExifFocal,
+    min_depth: minD,
+    max_depth: maxD,
+    source: `${activeLocalBackendLabel} · ${Math.round(f35)}mm${hasExifFocal ? ' EXIF' : ''}`
+  };
+}
+
+async function runOnDeviceDepthEstimation(it, onProgress){
+  const pipe = await getLocalDepthPipeline(onProgress);
+  if(onProgress) onProgress(96, 'Estimating room 3D depth (Depth Anything V3)...');
+  // 504px is an exact multiple of 14 (Depth Anything V3 ViT patch size)
+  const resized = await resizeDataUrlToDataUrl(it.photo, 504, 0.88);
+  const rawOut = await pipe(resized.dataUrl);
+  const output = Array.isArray(rawOut) ? rawOut[0] : rawOut;
+
+  const pred = output && output.predicted_depth;
+  if(!pred || !pred.data || !pred.dims){
+    throw new Error('Unexpected Depth Anything V3 tensor output');
+  }
+  const dims = pred.dims;
+  const h = dims[dims.length - 2];
+  const w = dims[dims.length - 1];
+  const parsed = buildMetricDepthFromDA3(pred.data, w, h, it.focal35mm);
+  if(onProgress) onProgress(100, 'Depth Anything V3 depth map ready!');
+  return parsed;
+}
+
+async function runCloudDepthPro(it, onProgress){
+  if(onProgress) onProgress(30, 'Uploading photo to Depth Pro GPU...');
+  const blob = await resizeDataUrlToJpegBlob(it.photo, 1024, 0.85);
+  const formData = new FormData();
+  formData.append('file', blob, 'photo.jpg');
+
+  const headers = {};
+  if(DEPTH_API_CONFIG.apiKey){
+    headers['X-API-Key'] = DEPTH_API_CONFIG.apiKey;
+  }
+  const base = DEPTH_API_CONFIG.endpointUrl.trim().replace(/\/+$/, '');
+  const url = base.endsWith('/predict') ? base : `${base}/predict`;
+
+  const resp = await fetch(url, { method: 'POST', headers, body: formData });
+  if(!resp.ok) throw new Error(`Cloud API error (${resp.status})`);
+  if(onProgress) onProgress(80, 'Decoding 16-bit metric depth map...');
+  const data = await resp.json();
+  const depthU16 = await decodeGzipUint16(data.depth_u16_gzip_b64);
+  const n = data.width * data.height;
+  const depthMeters = new Float32Array(n);
+  const span = data.max_depth - data.min_depth;
+  for(let i = 0; i < n; i++){
+    depthMeters[i] = data.min_depth + (depthU16[i] / 65535) * span;
+  }
+  if(onProgress) onProgress(100, 'Depth Pro map ready!');
+  return {
+    depthMeters,
+    width: data.width,
+    height: data.height,
+    focal_length_px: data.focal_length_px,
+    min_depth: data.min_depth,
+    max_depth: data.max_depth,
+    source: 'Apple Depth Pro (Cloud GPU)'
+  };
+}
+
+async function fetchOrGetDepthMap(it, onProgress){
+  const cacheKey = getPhotoCacheKey(it);
+  if(depthMapCache.has(cacheKey)){
+    return depthMapCache.get(cacheKey);
+  }
+  let parsed = null;
+  if(DEPTH_API_CONFIG.endpointUrl && DEPTH_API_CONFIG.endpointUrl.trim()){
+    try{
+      parsed = await runCloudDepthPro(it, onProgress);
+    }catch(cloudErr){
+      console.warn('Cloud depth API failed, falling back to on-device Depth Anything V3:', cloudErr);
+      parsed = await runOnDeviceDepthEstimation(it, onProgress);
+    }
+  } else {
+    parsed = await runOnDeviceDepthEstimation(it, onProgress);
+  }
+  depthMapCache.set(cacheKey, parsed);
+  return parsed;
+}
+
+/* Sample 3x3 median depth in meters around (u, v) to reject sharp edge noise */
+function getMedianDepthMeters(depthData, u, v){
+  const { depthMeters, width, height } = depthData;
+  const samples = [];
+  const x0 = Math.round(u), y0 = Math.round(v);
+  for(let dy = -1; dy <= 1; dy++){
+    for(let dx = -1; dx <= 1; dx++){
+      const x = Math.min(Math.max(x0 + dx, 0), width - 1);
+      const y = Math.min(Math.max(y0 + dy, 0), height - 1);
+      samples.push(depthMeters[y * width + x]);
+    }
+  }
+  samples.sort((a, b) => a - b);
+  return samples[Math.floor(samples.length / 2)];
+}
+
+/* Pinhole camera 2D-to-3D unprojection */
+function unproject3D(u, v, z, width, height, focalPx){
+  const cx = width / 2;
+  const cy = height / 2;
+  return {
+    x: ((u - cx) * z) / focalPx,
+    y: ((v - cy) * z) / focalPx,
+    z
+  };
+}
+
+/* Get raw 3D displacement vector (in inches) between a dimension line's two endpoints */
+function getLine3DDeltaInches(d, depthData){
+  const u1 = d.x1f * (depthData.width - 1);
+  const v1 = d.y1f * (depthData.height - 1);
+  const u2 = d.x2f * (depthData.width - 1);
+  const v2 = d.y2f * (depthData.height - 1);
+
+  const z1 = getMedianDepthMeters(depthData, u1, v1);
+  const z2 = getMedianDepthMeters(depthData, u2, v2);
+
+  const p1 = unproject3D(u1, v1, z1, depthData.width, depthData.height, depthData.focal_length_px);
+  const p2 = unproject3D(u2, v2, z2, depthData.width, depthData.height, depthData.focal_length_px);
+
+  const M_TO_IN = 39.3701;
+  return {
+    dx: (p2.x - p1.x) * M_TO_IN,
+    dy: (p2.y - p1.y) * M_TO_IN,
+    dz: (p2.z - p1.z) * M_TO_IN
+  };
+}
+
+/* Compute calibrated 3D Euclidean distance using Horizontal (kH), Vertical (kV), and Depth (kZ) factors */
+function measureLine3DInches(d, depthData, scaleH = 1.0, scaleV = null){
+  const v = getLine3DDeltaInches(d, depthData);
+  const kH = scaleH || 1.0;
+  const kV = (scaleV !== null && scaleV !== undefined) ? scaleV : kH;
+  const kZ = Math.sqrt(Math.max(kH * kV, 1e-6));
+  return Math.hypot(v.dx * kH, v.dy * kV, v.dz * kZ);
+}
+
+/* Solve exact dual-axis (Horizontal + Vertical) 3D calibration factors from plotted H and V lines */
+function solveDualAxis3DScales(calHLine, calVLine, depthData){
+  const hasH = !!(calHLine && calHLine.realLengthInches > 0);
+  const hasV = !!(calVLine && calVLine.realLengthInches > 0);
+
+  if(!hasH && !hasV){
+    return { scaleH: 1.0, scaleV: 1.0, calibrated: false, mode: 'none' };
+  }
+
+  if(hasH && !hasV){
+    const rawH = measureLine3DInches(calHLine, depthData, 1.0, 1.0);
+    const k = rawH > 1e-4 ? clamp(calHLine.realLengthInches / rawH, 0.05, 50) : 1.0;
+    return { scaleH: k, scaleV: k, calibrated: true, mode: 'H' };
+  }
+
+  if(!hasH && hasV){
+    const rawV = measureLine3DInches(calVLine, depthData, 1.0, 1.0);
+    const k = rawV > 1e-4 ? clamp(calVLine.realLengthInches / rawV, 0.05, 50) : 1.0;
+    return { scaleH: k, scaleV: k, calibrated: true, mode: 'V' };
+  }
+
+  // Both Horizontal & Vertical lines plotted: iteratively solve anisotropic (kH, kV, kZ)
+  const vH = getLine3DDeltaInches(calHLine, depthData);
+  const vV = getLine3DDeltaInches(calVLine, depthData);
+  const rawH = Math.hypot(vH.dx, vH.dy, vH.dz);
+  const rawV = Math.hypot(vV.dx, vV.dy, vV.dz);
+
+  let kH = rawH > 1e-4 ? calHLine.realLengthInches / rawH : 1.0;
+  let kV = rawV > 1e-4 ? calVLine.realLengthInches / rawV : 1.0;
+
+  for(let iter = 0; iter < 10; iter++){
+    const kZ = Math.sqrt(Math.max(kH * kV, 1e-6));
+    const predH = Math.hypot(kH * vH.dx, kV * vH.dy, kZ * vH.dz);
+    const predV = Math.hypot(kH * vV.dx, kV * vV.dy, kZ * vV.dz);
+    if(predH > 1e-5) kH *= (calHLine.realLengthInches / predH);
+    if(predV > 1e-5) kV *= (calVLine.realLengthInches / predV);
+    kH = clamp(kH, 0.05, 50);
+    kV = clamp(kV, 0.05, 50);
+  }
+
+  return { scaleH: kH, scaleV: kV, calibrated: true, mode: 'HV' };
+}
+
+/* Render color-coded Metric3D depth preview heatmap with H & V calibration lines overlaid */
+function renderDepthPreview(depthData, it){
+  const canvas = document.getElementById('depthPreviewCanvas');
+  const box = document.getElementById('depthPreviewBox');
+  const badge = document.getElementById('depthModelBadge');
+  if(!canvas || !depthData) return;
+
+  const w = depthData.width, h = depthData.height;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const imgData = ctx.createImageData(w, h);
+  const pixels = imgData.data;
+
+  const invMin = 1.0 / Math.max(depthData.max_depth, 0.05);
+  const invMax = 1.0 / Math.max(depthData.min_depth, 0.05);
+  const invSpan = Math.max(invMax - invMin, 1e-6);
+
+  for(let i = 0; i < w * h; i++){
+    const z = depthData.depthMeters[i];
+    const t = clamp(((1.0 / Math.max(z, 0.05)) - invMin) / invSpan, 0, 1);
+    const r = Math.round(clamp(255 * Math.min(1, t * 1.7), 0, 255));
+    const g = Math.round(clamp(255 * Math.sin(t * Math.PI * 0.85), 0, 255));
+    const b = Math.round(clamp(255 * (1 - t) * 0.85 + 30, 0, 255));
+    const idx = i * 4;
+    pixels[idx] = r;
+    pixels[idx + 1] = g;
+    pixels[idx + 2] = b;
+    pixels[idx + 3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  if(it && it.dimensionLines){
+    it.dimensionLines.forEach(ln => {
+      if(ln.calAxis !== 'H' && ln.calAxis !== 'V') return;
+      const color = ln.calAxis === 'H' ? '#3b82f6' : '#f59e0b';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(2.5, w / 140);
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(ln.x1f * w, ln.y1f * h);
+      ctx.lineTo(ln.x2f * w, ln.y2f * h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      [[ln.x1f * w, ln.y1f * h], [ln.x2f * w, ln.y2f * h]].forEach(([px, py]) => {
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(4, w / 85), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    });
+  }
+  if(badge) badge.textContent = depthData.source || 'Depth Anything V3 Small';
+  box.style.display = 'block';
+}
+/* ================= END AI DEPTH ENGINE ================= */
+
+/* ================= STORAGE (IndexedDB + localStorage fallback) ================= */
 const DB_KEY = "homemod_cases_v4_ych";
-function loadCases(){ try{ return JSON.parse(localStorage.getItem(DB_KEY)) || []; }catch(e){ return []; } }
-function saveCases(cases){ localStorage.setItem(DB_KEY, JSON.stringify(cases)); }
+const IDB_NAME = "YCHHomeModDB_v1";
+const IDB_STORE = "kv";
+let idbPromise = null;
+
+function openIDB(){
+  if(idbPromise) return idbPromise;
+  if(!window.indexedDB) return Promise.resolve(null);
+  idbPromise = new Promise((resolve) => {
+    try{
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if(!db.objectStoreNames.contains(IDB_STORE)){
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    }catch(e){ resolve(null); }
+  });
+  return idbPromise;
+}
+
+async function idbLoadCases(){
+  const db = await openIDB();
+  if(!db) return null;
+  return new Promise((resolve) => {
+    try{
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(DB_KEY);
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+      req.onerror = () => resolve(null);
+    }catch(e){ resolve(null); }
+  });
+}
+
+async function idbSaveCases(data){
+  const db = await openIDB();
+  if(!db) return false;
+  return new Promise((resolve) => {
+    try{
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(data, DB_KEY);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    }catch(e){ resolve(false); }
+  });
+}
+
+function loadCases(){
+  try{ return JSON.parse(localStorage.getItem(DB_KEY)) || []; }
+  catch(e){ return []; }
+}
+
+let quotaWarned = false;
+function saveCases(casesData){
+  idbSaveCases(casesData);
+  try{
+    localStorage.setItem(DB_KEY, JSON.stringify(casesData));
+  }catch(e){
+    if(!quotaWarned){
+      quotaWarned = true;
+      console.warn('localStorage full; saving in IndexedDB instead.', e);
+    }
+  }
+}
+
+let persistTimer = null;
+function persist(){ saveCases(cases); }
+function persistDebounced(delay = 250){
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => persist(), delay);
+}
+
 let cases = loadCases();
 let currentCaseId = null;
 let currentItemId = null;
 let selected = null; // {kind:'tool'|'dim', id}
-let dimCreatingState = null; // null or {x1f, y1f} when waiting for 2nd touch
+let dimCreatingState = null; // null or {step:1|2, mode:'normal'|'calH'|'calV', x1f, y1f}
+
+idbLoadCases().then(idbCases => {
+  if(idbCases && idbCases.length > 0){
+    const localLen = cases.length;
+    const localItems = cases.reduce((acc, c) => acc + (c.items ? c.items.length : 0), 0);
+    const idbItems = idbCases.reduce((acc, c) => acc + (c.items ? c.items.length : 0), 0);
+    if(localLen === 0 || idbCases.length >= localLen || idbItems >= localItems){
+      cases = idbCases;
+      const activeScreen = document.querySelector('.screen.active');
+      if(activeScreen && activeScreen.id === 'screen-cases'){
+        renderCaseList();
+      }
+    }
+  }
+});
 
 function uid(){ return Math.random().toString(36).slice(2,10); }
 function getCase(id){ return cases.find(c=>c.id===id); }
 function getItem(caseObj,id){ return caseObj.items.find(i=>i.id===id); }
-function persist(){ saveCases(cases); }
 
 function toast(msg){
+  document.querySelectorAll('.toast').forEach(el => el.remove());
   const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
-  document.body.appendChild(t); setTimeout(()=>t.remove(),2600);
+  document.body.appendChild(t); setTimeout(()=>t.remove(), 3200);
 }
 
 /* ---------- navigation ---------- */
 function nav(screenId){
+  if(screenId !== 'screen-editor'){
+    cancelDimMode();
+  }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
   if(screenId === 'screen-cases'){
@@ -416,7 +1155,14 @@ function renderItemChips(){
   add.className='chip add';
   add.textContent='+ Add diagram';
   add.addEventListener('click',()=>{
-    const item={ id:uid(), description:'', photo:null, tools:[], dimensionLines:[], pxPerInch:null };
+    const item={
+      id:uid(), description:'', photo:null, focal35mm:null,
+      tools:[], dimensionLines:[],
+      pxPerInch:null, normUnitsPerInch:null,
+      normUnitsPerInchH:null, normUnitsPerInchV:null,
+      depthScaleFactor:1.0, depthScaleH:1.0, depthScaleV:1.0,
+      depthCalibrated:false, depthCalMode:'none'
+    };
     c.items.push(item); persist();
     openEditor(item.id);
   });
@@ -451,7 +1197,7 @@ function renderCaseItemList(){
           const c_case = getCase(currentCaseId);
           if(c_case){
             c_case.items = c_case.items.filter(i=>i.id!==diagramIdToDelete);
-            persist(); 
+            persist();
             renderItemChips();
             renderCaseItemList();
             toast('Diagram deleted');
@@ -468,7 +1214,35 @@ function renderCaseItemList(){
 document.getElementById('openExportBtn').addEventListener('click',()=>openExport());
 
 /* ================= EDITOR ================= */
-let camStream=null;
+function applyPhotoToStage(photoUrl){
+  const img = document.getElementById('stagePhoto');
+  if(!photoUrl){
+    img.onload = null;
+    img.onerror = null;
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    document.getElementById('stageHint').style.display = 'flex';
+    stage().style.aspectRatio = '4 / 3';
+    return;
+  }
+  img.onload = () => {
+    if(img.naturalWidth && img.naturalHeight){
+      stage().style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+      renderToolsAndDims();
+    }
+  };
+  img.onerror = () => {
+    img.style.display = 'none';
+    document.getElementById('stageHint').style.display = 'flex';
+    toast('Could not display photo. Try importing as JPEG or PNG.');
+  };
+  img.src = photoUrl;
+  img.style.display = 'block';
+  document.getElementById('stageHint').style.display = 'none';
+  if(img.complete && img.naturalWidth && img.naturalHeight){
+    stage().style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+  }
+}
 
 function openEditor(itemId){
   currentItemId = itemId;
@@ -477,31 +1251,9 @@ function openEditor(itemId){
   document.getElementById('editorTitle').textContent = 'Diagram '+(idx+1)+')';
   document.getElementById('itemDesc').value = it.description||'';
   updateCaption();
-  stopCamera();
-  document.getElementById('captureBtn').style.display='none';
-  document.getElementById('camVideo').style.display='none';
-  const img=document.getElementById('stagePhoto');
-  if(it.photo){ 
-    img.src=it.photo; 
-    img.style.display='block'; 
-    document.getElementById('stageHint').style.display='none'; 
-    img.onload = () => {
-      if(img.naturalWidth && img.naturalHeight) {
-        stage().style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
-      }
-    };
-    if(img.complete && img.naturalWidth) {
-      stage().style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
-    }
-  }
-  else { 
-    img.style.display='none'; 
-    document.getElementById('stageHint').style.display='flex'; 
-    stage().style.aspectRatio = '4 / 3';
-  }
+  applyPhotoToStage(it.photo);
   deselect();
-  dimCreatingState = null;
-  document.getElementById('dimModeBtn').style.background = 'transparent';
+  cancelDimMode();
   renderToolsAndDims();
   nav('screen-editor');
   if(!it.description){ setTimeout(()=>document.getElementById('itemDesc').focus(), 150); }
@@ -516,7 +1268,7 @@ function updateCaption(){
 }
 
 document.getElementById('itemDesc').addEventListener('input',(e)=>{
-  const it=currentItem(); if(it){ it.description=e.target.value; persist(); updateCaption(); }
+  const it=currentItem(); if(it){ it.description=e.target.value; updateCaption(); persistDebounced(); }
 });
 
 document.getElementById('saveDiagramBtn').addEventListener('click',()=>{
@@ -533,7 +1285,7 @@ document.getElementById('deleteItemBtn').addEventListener('click',()=>{
     const c=getCase(currentCaseId);
     if(c){
       c.items = c.items.filter(i=>i.id!==currentItemId);
-      persist(); 
+      persist();
       openCase(currentCaseId);
       toast('Diagram deleted');
     }
@@ -542,60 +1294,58 @@ document.getElementById('deleteItemBtn').addEventListener('click',()=>{
 
 function currentItem(){ const c=getCase(currentCaseId); return c? getItem(c,currentItemId):null; }
 
-/* ---- camera / import (supports up to 10MB images) ---- */
-document.getElementById('camBtn').addEventListener('click', async ()=>{
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    toast('Camera needs HTTPS — use Import instead'); return;
-  }
-  try{
-    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-    const v=document.getElementById('camVideo');
-    v.srcObject=camStream; v.style.display='block';
-    document.getElementById('stagePhoto').style.display='none';
-    document.getElementById('stageHint').style.display='none';
-    document.getElementById('captureBtn').style.display='inline-flex';
-  }catch(e){ toast('Camera unavailable: '+e.message); }
+/* ================= NATIVE CAMERA & PHOTO IMPORT ================= */
+// Default using native camera when pressing the "Camera" button
+document.getElementById('camBtn').addEventListener('click', ()=>{
+  document.getElementById('nativeCamInput').click();
 });
 
-document.getElementById('captureBtn').addEventListener('click',()=>{
-  const v=document.getElementById('camVideo');
-  const canvas=document.createElement('canvas');
-  canvas.width=v.videoWidth||1280; canvas.height=v.videoHeight||960;
-  canvas.getContext('2d').drawImage(v,0,0,canvas.width,canvas.height);
-  const dataUrl=canvas.toDataURL('image/jpeg',0.9);
-  setPhoto(dataUrl);
-  stopCamera();
-});
-
-function stopCamera(){
-  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
-  document.getElementById('camVideo').style.display='none';
-  document.getElementById('captureBtn').style.display='none';
-}
-
-document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('fileInput').click());
-document.getElementById('fileInput').addEventListener('change',(e)=>{
-  const f=e.target.files[0]; if(!f)return;
-  e.target.value = ''; // Reset input to allow re-uploading the same file
+async function handleImageFileSelection(e){
+  const f = e.target.files[0]; if(!f) return;
+  e.target.value = '';
   if(f.size > 10 * 1024 * 1024){
     toast('File is larger than 10MB. Please select a smaller image.');
     return;
   }
-  const reader=new FileReader();
-  reader.onload=()=>setPhoto(reader.result);
-  reader.readAsDataURL(f);
-});
+  try{
+    const { dataUrl, focal35mm } = await optimizeImportedPhoto(f, 1600, 0.85);
+    setPhoto(dataUrl, focal35mm);
+  }catch(err){
+    toast(err.message || 'Could not import photo');
+  }
+}
 
-function setPhoto(dataUrl){
-  const it=currentItem(); it.photo=dataUrl; it.pxPerInch=null; persist();
-  const img=document.getElementById('stagePhoto');
-  img.src=dataUrl; img.style.display='block';
-  img.onload = () => {
-    if(img.naturalWidth && img.naturalHeight) {
-      stage().style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
-    }
-  };
-  document.getElementById('stageHint').style.display='none';
+document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', handleImageFileSelection);
+document.getElementById('nativeCamInput').addEventListener('change', handleImageFileSelection);
+
+function setPhoto(dataUrl, focal35mm = null){
+  const it=currentItem();
+  if(!it) return;
+  if(it.photo){
+    depthMapCache.delete(getPhotoCacheKey(it));
+  }
+  it.photo = dataUrl;
+  it.focal35mm = focal35mm || null;
+  it.pxPerInch = null;
+  it.normUnitsPerInch = null;
+  it.normUnitsPerInchH = null;
+  it.normUnitsPerInchV = null;
+  it.depthScaleFactor = 1.0;
+  it.depthScaleH = 1.0;
+  it.depthScaleV = 1.0;
+  it.depthCalibrated = false;
+  it.depthCalMode = 'none';
+  if(it.dimensionLines){
+    it.dimensionLines.forEach(line => {
+      delete line.raw3dInches;
+      line.isCalibration = false;
+      delete line.calAxis;
+    });
+  }
+  persist();
+  applyPhotoToStage(dataUrl);
+  updateDimStatusDisplay();
 }
 
 /* ---- template modal ---- */
@@ -630,13 +1380,11 @@ function toolIconSVG(type){
   switch(type){
     case 'handrail-h':
       return `<svg viewBox="0 0 300 70">
-        <!-- Real-product style horizontal grab bar with white anti-slip ribbed grip & large round wall flanges -->
         <circle cx="28" cy="35" r="22" fill="url(#flangeGradRef)" stroke="#b0b8b4" stroke-width="2"/>
         <circle cx="28" cy="35" r="6" fill="#444"/>
         <circle cx="272" cy="35" r="22" fill="url(#flangeGradRef)" stroke="#b0b8b4" stroke-width="2"/>
         <circle cx="272" cy="35" r="6" fill="#444"/>
         <rect x="25" y="24" width="250" height="22" rx="11" fill="url(#whiteGripGrad)" stroke="#d0dcd5" stroke-width="1.5"/>
-        <!-- Anti-slip ribs -->
         ${[60,80,100,120,140,160,180,200,220,240].map(cx=>`<rect x="${cx}" y="22" width="6" height="26" rx="3" fill="#ffffff" stroke="#c2d0c7" stroke-width="1"/>`).join('')}
         <defs>
           <linearGradient id="flangeGradRef" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#e2eae5"/><stop offset="100%" stop-color="#b8c9be"/></linearGradient>
@@ -658,7 +1406,6 @@ function toolIconSVG(type){
       </svg>`;
     case 'handrail-fold':
       return `<svg viewBox="0 0 300 110">
-        <!-- Single U-shape handrail with 2 round wall mounting flanges and smooth U loop -->
         <circle cx="28" cy="28" r="20" fill="url(#flangeGradRefU)" stroke="#b0b8b4" stroke-width="2"/>
         <circle cx="28" cy="28" r="5" fill="#444"/>
         <circle cx="28" cy="82" r="20" fill="url(#flangeGradRefU)" stroke="#b0b8b4" stroke-width="2"/>
@@ -684,9 +1431,7 @@ function toolIconSVG(type){
       return `<svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" fill="#a4ceb6"/></svg>`;
   }
 }
-function hatch(x,y,w,h){
-  let s=''; for(let i=x;i<w;i+=10){ s+=`<line x1="${i}" y1="${h}" x2="${i+ (h-y)}" y2="${y}" stroke="#7a9a88" stroke-width="1"/>`; } return s;
-}
+
 function buildToolGrid(){
   const grid=document.getElementById('toolGrid'); grid.innerHTML='';
   Object.keys(TOOL_DEFS).forEach(type=>{
@@ -698,37 +1443,394 @@ function buildToolGrid(){
 }
 document.getElementById('addToolBtn').addEventListener('click',()=>{
   const it=currentItem();
-  if(!it.photo){ toast('Add a photo first'); return; }
+  if(!it || !it.photo){ toast('Add a photo first'); return; }
+  cancelDimMode();
   buildToolGrid(); openModal('toolModal');
 });
 function addTool(type){
   const it=currentItem();
   const def=TOOL_DEFS[type];
-  it.tools.push({
+  const newTool = {
     id:uid(), type, xf:0.5, yf:0.5, wf:def.wf, hf:def.hf, scale:1, rotationDeg:0, flipped:false,
     rampHeight: 0.6, rampLength: 1.2, rampWidth: 1.0, rampWeight: 0.8,
     viewMode: 'oblique',
     rampOrientationAngle: 0
-  });
-  persist(); renderToolsAndDims();
+  };
+  it.tools.push(newTool);
+  persist();
+  select('tool', newTool.id);
 }
 
-/* ---- Dimension Line Creation & Repositioning Fix ---- */
+/* ---- Dimension Line Creation & Calibration Plotting ---- */
+function removeTempDimDot(){
+  const existing = document.getElementById('dimTempDot');
+  if(existing) existing.remove();
+}
+
+function showTempDimDot(xf, yf, mode = 'normal'){
+  removeTempDimDot();
+  const dot = document.createElement('div');
+  dot.id = 'dimTempDot';
+  dot.className = 'dim-temp-dot';
+  if(mode === 'calH') dot.style.background = 'var(--cal-h)';
+  else if(mode === 'calV') dot.style.background = 'var(--cal-v)';
+  dot.style.left = (xf * 100) + '%';
+  dot.style.top = (yf * 100) + '%';
+  document.getElementById('toolLayer').appendChild(dot);
+}
+
+function cancelDimMode(){
+  dimCreatingState = null;
+  removeTempDimDot();
+  const btn = document.getElementById('dimModeBtn');
+  if(btn){
+    btn.textContent = '📏 Tap photo for Dim';
+    btn.style.background = 'transparent';
+    btn.style.color = 'var(--text)';
+    btn.style.borderColor = 'var(--line)';
+  }
+}
+
+function startDimCreation(mode = 'normal'){
+  const it = currentItem();
+  if(!it || !it.photo){ toast('Add a photo first'); return; }
+  deselect();
+  dimCreatingState = { step: 1, mode };
+  const btn = document.getElementById('dimModeBtn');
+  if(mode === 'calH'){
+    btn.textContent = '↔ Tap 2 H-Cal pts';
+    btn.style.background = 'var(--cal-h)';
+    btn.style.color = '#ffffff';
+    btn.style.borderColor = 'var(--cal-h)';
+    toast('Step (1) Horizontal: Tap 1st point along a known HORIZONTAL edge');
+  } else if(mode === 'calV'){
+    btn.textContent = '↕ Tap 2 V-Cal pts';
+    btn.style.background = 'var(--cal-v)';
+    btn.style.color = '#ffffff';
+    btn.style.borderColor = 'var(--cal-v)';
+    toast('Step (2) Vertical: Tap 1st point along a known VERTICAL edge');
+  } else {
+    btn.textContent = '📏 Tap 2 pts (Cancel)';
+    btn.style.background = 'var(--accent)';
+    btn.style.color = '#ffffff';
+    btn.style.borderColor = 'var(--accent)';
+    toast('Tap 1st point on photo');
+  }
+}
+
 document.getElementById('dimModeBtn').addEventListener('click',()=>{
   const it=currentItem();
   if(!it || !it.photo){ toast('Add a photo first'); return; }
   if(dimCreatingState){
-    dimCreatingState = null;
-    document.getElementById('dimModeBtn').style.background = 'transparent';
-    toast('Dimension line creation cancelled.');
+    cancelDimMode();
+    toast('Line plotting cancelled.');
   } else {
-    dimCreatingState = { step: 1 };
-    document.getElementById('dimModeBtn').style.background = 'var(--accent)';
-    toast('Tap 1st point on photo');
+    startDimCreation('normal');
   }
 });
 
-/* ---- rendering overlay with synchronized scaling for canvas and export ---- */
+/* ---- Shared Three.js Renderer (prevents mobile WebGL context exhaustion) ---- */
+let sharedWebGLRenderer = null;
+function getSharedWebGLRenderer(){
+  if(!sharedWebGLRenderer){
+    const offscreen = document.createElement('canvas');
+    sharedWebGLRenderer = new THREE.WebGLRenderer({
+      canvas: offscreen,
+      alpha: true,
+      antialias: true,
+      preserveDrawingBuffer: true
+    });
+  }
+  return sharedWebGLRenderer;
+}
+
+function renderThreeSceneToTarget(t, width, height){
+  const w = Math.max(2, Math.round(width));
+  const h = Math.max(2, Math.round(height));
+  const renderer = getSharedWebGLRenderer();
+  renderer.setPixelRatio(1);
+  renderer.setSize(w, h, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+
+  const camDist = 3.8;
+  const azim = (t.rampOrientationAngle || 0) * Math.PI / 180;
+  if(t.viewMode === 'front'){
+    camera.position.set(Math.sin(azim)*camDist, 0.3, Math.cos(azim)*camDist);
+  } else if(t.viewMode === 'side'){
+    camera.position.set(Math.sin(azim + Math.PI/2)*camDist, 0.3, Math.cos(azim + Math.PI/2)*camDist);
+  } else {
+    camera.position.set(Math.sin(azim)*3.2, 2.2, Math.cos(azim)*3.2);
+  }
+  camera.lookAt(0, 0, 0);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  dirLight.position.set(5, 12, 8);
+  scene.add(dirLight);
+
+  const rw = t.rampWidth || 1.0;
+  const rl = t.rampLength || 1.2;
+  const rh = t.rampHeight || 0.6;
+  const depth = t.rampWeight || 0.8;
+
+  const disposables = [];
+
+  if(t.type === 'ramp-3d'){
+    const shape = new THREE.Shape();
+    shape.moveTo(-rl/2, 0);
+    shape.lineTo(rl/2, 0);
+    shape.lineTo(rl/2, rh);
+    shape.lineTo(-rl/2, 0);
+
+    const extrudeSettings = {
+      steps: 1,
+      depth: rw * depth,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.03,
+      bevelSegments: 3
+    };
+    const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+    geometry.center();
+    const material = new THREE.MeshStandardMaterial({ color: 0x508f6d, roughness: 0.35, metalness: 0.25 });
+    scene.add(new THREE.Mesh(geometry, material));
+    disposables.push(geometry, material);
+  } else if(t.type === 'handrail-fold'){
+    const group = new THREE.Group();
+    const plateGeo = new THREE.BoxGeometry(0.15, rh * 1.2, 0.4);
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xb8c9be, metalness: 0.8, roughness: 0.2 });
+    const plate = new THREE.Mesh(plateGeo, plateMat);
+    plate.position.set(-rl/2, 0, 0);
+    group.add(plate);
+
+    const curve = new THREE.CurvePath();
+    const p1 = new THREE.Vector3(-rl/2, rh/2, 0);
+    const p2 = new THREE.Vector3(rl/2 - 0.2, rh/2, 0);
+    const p3 = new THREE.Vector3(rl/2 - 0.2, -rh/2, 0);
+    const p4 = new THREE.Vector3(-rl/2, -rh/2, 0);
+
+    curve.add(new THREE.LineCurve3(p1, p2));
+    curve.add(new THREE.QuadraticBezierCurve3(p2, new THREE.Vector3(rl/2, 0, 0), p3));
+    curve.add(new THREE.LineCurve3(p3, p4));
+
+    const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.07 * depth, 16, false);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xf5f7f6, roughness: 0.1, metalness: 0.3 });
+    group.add(new THREE.Mesh(tubeGeo, railMat));
+
+    const midBarGeo = new THREE.CylinderGeometry(0.05 * depth, 0.05 * depth, rh, 16);
+    group.add(new THREE.Mesh(midBarGeo, railMat));
+
+    scene.add(group);
+    disposables.push(plateGeo, plateMat, tubeGeo, railMat, midBarGeo);
+  }
+
+  renderer.clear();
+  renderer.render(scene, camera);
+  disposables.forEach(d => { try{ d.dispose(); }catch(e){} });
+  return renderer.domElement;
+}
+
+function drawThreeToolCanvas(canvas, t){
+  requestAnimationFrame(() => {
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if(!cw || !ch) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(cw * dpr);
+    const h = Math.round(ch * dpr);
+    if(canvas.width !== w || canvas.height !== h){
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const srcCanvas = renderThreeSceneToTarget(t, w, h);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(srcCanvas, 0, 0, w, h);
+  });
+}
+
+/* ---- Dimension Coordinate & Dual-Axis Math Helpers ---- */
+function getDimLabelCoords(d){
+  const midX = (d.x1f + d.x2f) / 2;
+  const midY = (d.y1f + d.y2f) / 2;
+  let ly = midY - 0.12;
+  if(ly < 0.07) ly = midY + 0.12;
+  return {
+    lx: clamp(midX, 0.14, 0.86),
+    ly: clamp(ly, 0.06, 0.94)
+  };
+}
+
+function getStageAspect(){
+  const img = document.getElementById('stagePhoto');
+  if(img && img.naturalWidth && img.naturalHeight){
+    return img.naturalWidth / img.naturalHeight;
+  }
+  const rect = stage().getBoundingClientRect();
+  return (rect.width && rect.height) ? (rect.width / rect.height) : (4 / 3);
+}
+
+function getDimNormComponents(d){
+  const aspect = getStageAspect();
+  return {
+    dx: Math.abs(d.x2f - d.x1f) * aspect,
+    dy: Math.abs(d.y2f - d.y1f)
+  };
+}
+
+function getDimNormLength(d){
+  const c = getDimNormComponents(d);
+  return Math.hypot(c.dx, c.dy);
+}
+
+function measureLine2DInches(it, d){
+  const c = getDimNormComponents(d);
+  const sH = it.normUnitsPerInchH || it.normUnitsPerInch;
+  const sV = it.normUnitsPerInchV || it.normUnitsPerInch;
+  if(sH && sV){
+    return Math.hypot(c.dx / sH, c.dy / sV);
+  }
+  if(it.pxPerInch){
+    const pixLen = Math.hypot((d.x2f - d.x1f) * stage().clientWidth, (d.y2f - d.y1f) * stage().clientHeight);
+    return pixLen / it.pxPerInch;
+  }
+  return null;
+}
+
+function getCalLine(it, axis){
+  if(!it || !it.dimensionLines) return null;
+  return it.dimensionLines.find(ln => ln.calAxis === axis) || null;
+}
+
+function getItem3DScales(it){
+  const kH = it.depthScaleH || it.depthScaleFactor || 1.0;
+  const kV = it.depthScaleV || it.depthScaleFactor || kH;
+  return { kH, kV };
+}
+
+function updateDimStatusDisplay(){
+  const el = document.getElementById('dimStatusText');
+  if(!el) return;
+  const it = currentItem();
+  if(!it){ el.textContent = 'Dimension line selected'; return; }
+  const cacheKey = getPhotoCacheKey(it);
+  const hasDepth = depthMapCache.has(cacheKey);
+  const focalTag = it.focal35mm ? `${Math.round(it.focal35mm)}mm EXIF` : '26mm lens';
+  const calH = getCalLine(it, 'H');
+  const calV = getCalLine(it, 'V');
+  const hasH = !!(calH && calH.realLengthInches > 0);
+  const hasV = !!(calV && calV.realLengthInches > 0);
+
+  if(hasDepth && hasH && hasV){
+    el.textContent = `Depth Anything V3 (${focalTag}) · H+V Dual-Axis Calibrated`;
+  } else if(hasDepth && (hasH || hasV)){
+    el.textContent = `Depth Anything V3 (${focalTag}) · ${hasH ? 'H' : 'V'}-Axis Calibrated`;
+  } else if(hasDepth){
+    el.textContent = `Depth Anything V3 (${focalTag}) · Tap Calibrate (H+V) to refine`;
+  } else if(hasH && hasV){
+    el.textContent = `H+V Calibrated (${focalTag}) · Tap AI 3D Estimate for DA3 depth`;
+  } else if(hasH || hasV || it.normUnitsPerInch){
+    el.textContent = `1-Axis Calibrated (${focalTag}) · Add H+V & AI 3D for room accuracy`;
+  } else {
+    el.textContent = `Dimension line (${focalTag}) · Tap AI 3D Estimate or Calibrate (H+V)`;
+  }
+}
+
+/* Re-solve H/V scales whenever a calibration line's endpoints are dragged */
+function refreshCalibrationAndEstimates(it){
+  if(!it) return;
+  const calH = getCalLine(it, 'H');
+  const calV = getCalLine(it, 'V');
+
+  // Update 2D dual-axis fallback scales
+  const hasH = !!(calH && calH.realLengthInches > 0);
+  const hasV = !!(calV && calV.realLengthInches > 0);
+  if(hasH){
+    const lenH = getDimNormLength(calH);
+    if(lenH > 1e-6) it.normUnitsPerInchH = lenH / calH.realLengthInches;
+  } else {
+    it.normUnitsPerInchH = null;
+  }
+  if(hasV){
+    const lenV = getDimNormLength(calV);
+    if(lenV > 1e-6) it.normUnitsPerInchV = lenV / calV.realLengthInches;
+  } else {
+    it.normUnitsPerInchV = null;
+  }
+  it.normUnitsPerInch = (it.normUnitsPerInchH && it.normUnitsPerInchV)
+    ? 0.5 * (it.normUnitsPerInchH + it.normUnitsPerInchV)
+    : (it.normUnitsPerInchH || it.normUnitsPerInchV || null);
+
+  const cacheKey = getPhotoCacheKey(it);
+  if(depthMapCache.has(cacheKey)){
+    const depthData = depthMapCache.get(cacheKey);
+    const solved = solveDualAxis3DScales(calH, calV, depthData);
+    it.depthScaleH = solved.scaleH;
+    it.depthScaleV = solved.scaleV;
+    it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
+    it.depthCalibrated = solved.calibrated;
+    it.depthCalMode = solved.mode;
+
+    it.dimensionLines.forEach(line => {
+      if(line.isCalibration || line.calAxis === 'H' || line.calAxis === 'V') return;
+      const lbl = line.label || '';
+      if(lbl.includes('(3D AI)') || lbl.includes('(3D est.)') || lbl.includes('(2D est.)') || lbl.includes('(AI est.)')){
+        const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV);
+        line.realLengthInches = est;
+        line.label = est.toFixed(1) + (solved.calibrated ? '" (3D AI)' : '" (3D est.)');
+        updateDimDOM(line);
+      }
+    });
+  } else if(it.normUnitsPerInch){
+    it.dimensionLines.forEach(line => {
+      if(line.isCalibration || line.calAxis === 'H' || line.calAxis === 'V') return;
+      const lbl = line.label || '';
+      if(lbl.includes('(2D est.)') || lbl.includes('(AI est.)')){
+        const est = measureLine2DInches(it, line);
+        if(est !== null){
+          line.realLengthInches = est;
+          line.label = est.toFixed(1) + '" (2D est.)';
+          updateDimDOM(line);
+        }
+      }
+    });
+  }
+  updateDimStatusDisplay();
+}
+
+function recalcDimAfterMove(it, d){
+  if(!it || !d) return;
+  if(d.calAxis === 'H' || d.calAxis === 'V'){
+    refreshCalibrationAndEstimates(it);
+    return;
+  }
+  const label = d.label || '';
+  const is3DAuto = label.includes('(3D AI)') || label.includes('(3D est.)');
+  const is2DAuto = label.includes('(AI est.)') || label.includes('(2D est.)');
+
+  if(is3DAuto){
+    const cacheKey = getPhotoCacheKey(it);
+    if(depthMapCache.has(cacheKey)){
+      const depthData = depthMapCache.get(cacheKey);
+      const { kH, kV } = getItem3DScales(it);
+      const estInches = measureLine3DInches(d, depthData, kH, kV);
+      d.realLengthInches = estInches;
+      d.label = estInches.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
+    } else {
+      d.realLengthInches = null;
+      d.label = 'tap AI 3D Est.';
+    }
+  } else if(is2DAuto){
+    const est = measureLine2DInches(it, d);
+    if(est !== null){
+      d.realLengthInches = est;
+      d.label = est.toFixed(1) + '" (2D est.)';
+    }
+  }
+}
+
+/* ---- rendering overlay ---- */
 function stage(){ return document.getElementById('photoStage'); }
 function renderToolsAndDims(){
   const it=currentItem(); if(!it) return;
@@ -736,6 +1838,9 @@ function renderToolsAndDims(){
   it.tools.forEach(t=>layer.appendChild(buildToolEl(t)));
   const svg=document.getElementById('dimSvg'); svg.innerHTML='';
   it.dimensionLines.forEach(d=>renderDim(d));
+  if(dimCreatingState && dimCreatingState.step === 2){
+    showTempDimDot(dimCreatingState.x1f, dimCreatingState.y1f, dimCreatingState.mode);
+  }
 }
 
 function buildToolEl(t){
@@ -749,7 +1854,7 @@ function buildToolEl(t){
     const canvas = document.createElement('canvas');
     canvas.style.width='100%'; canvas.style.height='100%'; canvas.style.display='block';
     el.appendChild(canvas);
-    initThreeToolCanvas(canvas, t);
+    drawThreeToolCanvas(canvas, t);
   } else {
     el.innerHTML = toolIconSVG(t.type);
   }
@@ -812,140 +1917,65 @@ function positionToolEl(el,t){
   el.style.transform = `translate(-50%,-50%) rotate(${t.rotationDeg}deg) scaleX(${t.flipped?-1:1})`;
 }
 
-function initThreeToolCanvas(canvas, t){
-  requestAnimationFrame(()=>{
-    if(!canvas.clientWidth || !canvas.clientHeight) return;
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
-
-    let camDist = 3.8;
-    let azim = (t.rampOrientationAngle || 0) * Math.PI / 180;
-
-    if(t.viewMode === 'front'){
-      camera.position.set(Math.sin(azim)*camDist, 0.3, Math.cos(azim)*camDist);
-    } else if(t.viewMode === 'side'){
-      camera.position.set(Math.sin(azim + Math.PI/2)*camDist, 0.3, Math.cos(azim + Math.PI/2)*camDist);
-    } else {
-      camera.position.set(Math.sin(azim)*3.2, 2.2, Math.cos(azim)*3.2);
-    }
-    camera.lookAt(0, 0, 0);
-
-    const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
-    scene.add(ambientLight);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(5, 12, 8);
-    scene.add(dirLight);
-
-    const w = t.rampWidth || 1.0;
-    const l = t.rampLength || 1.2;
-    const h = t.rampHeight || 0.6;
-    const depth = t.rampWeight || 0.8;
-
-    if(t.type === 'ramp-3d'){
-      const shape = new THREE.Shape();
-      shape.moveTo(-l/2, 0);
-      shape.lineTo(l/2, 0);
-      shape.lineTo(l/2, h);
-      shape.lineTo(-l/2, 0);
-
-      const extrudeSettings = {
-        steps: 1,
-        depth: w * depth,
-        bevelEnabled: true,
-        bevelThickness: 0.03,
-        bevelSize: 0.03,
-        bevelSegments: 3
-      };
-      const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-      geometry.center();
-
-      const material = new THREE.MeshStandardMaterial({
-        color: 0x508f6d,
-        roughness: 0.35,
-        metalness: 0.25
-      });
-      const mesh = new THREE.Mesh(geometry, material);
-      scene.add(mesh);
-    } else if(t.type === 'handrail-fold'){
-      const group = new THREE.Group();
-
-      // Wall plate
-      const plateGeo = new THREE.BoxGeometry(0.15, h * 1.2, 0.4);
-      const plateMat = new THREE.MeshStandardMaterial({ color: 0xb8c9be, metalness: 0.8, roughness: 0.2 });
-      const plate = new THREE.Mesh(plateGeo, plateMat);
-      plate.position.set(-l/2, 0, 0);
-      group.add(plate);
-
-      // D-Shape Handrail Path
-      const curve = new THREE.CurvePath();
-      const p1 = new THREE.Vector3(-l/2, h/2, 0);
-      const p2 = new THREE.Vector3(l/2 - 0.2, h/2, 0);
-      const p3 = new THREE.Vector3(l/2 - 0.2, -h/2, 0);
-      const p4 = new THREE.Vector3(-l/2, -h/2, 0);
-
-      curve.add(new THREE.LineCurve3(p1, p2));
-      curve.add(new THREE.QuadraticBezierCurve3(p2, new THREE.Vector3(l/2, 0, 0), p3));
-      curve.add(new THREE.LineCurve3(p3, p4));
-
-      const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.07 * depth, 16, false);
-      const railMat = new THREE.MeshStandardMaterial({ color: 0xf5f7f6, roughness: 0.1, metalness: 0.3 });
-      const rail = new THREE.Mesh(tubeGeo, railMat);
-      group.add(rail);
-
-      // Central reinforcing bar for D-shape foldable rail
-      const midBarGeo = new THREE.CylinderGeometry(0.05 * depth, 0.05 * depth, h, 16);
-      const midBar = new THREE.Mesh(midBarGeo, railMat);
-      midBar.position.set(0, 0, 0);
-      group.add(midBar);
-
-      scene.add(group);
-    }
-
-    renderer.render(scene, camera);
-  });
+function getDimStrokeColor(d){
+  if(d.calAxis === 'H') return '#2563eb';
+  if(d.calAxis === 'V') return '#d97706';
+  return (selected && selected.kind === 'dim' && selected.id === d.id) ? '#4c8c6a' : '#2c3832';
 }
 
 function renderDim(d){
   const svg=document.getElementById('dimSvg');
   const x1=d.x1f*100, y1=d.y1f*100, x2=d.x2f*100, y2=d.y2f*100;
   const ns='http://www.w3.org/2000/svg';
+
+  const hitLine=document.createElementNS(ns,'line');
+  hitLine.setAttribute('x1',x1+'%'); hitLine.setAttribute('y1',y1+'%');
+  hitLine.setAttribute('x2',x2+'%'); hitLine.setAttribute('y2',y2+'%');
+  hitLine.setAttribute('stroke','transparent');
+  hitLine.setAttribute('stroke-width','24');
+  hitLine.setAttribute('pointer-events','stroke');
+  hitLine.setAttribute('cursor','grab');
+  hitLine.dataset.dimline=d.id;
+  hitLine.dataset.dimrole='hit';
+  svg.appendChild(hitLine);
+
   const line=document.createElementNS(ns,'line');
   line.setAttribute('x1',x1+'%'); line.setAttribute('y1',y1+'%');
   line.setAttribute('x2',x2+'%'); line.setAttribute('y2',y2+'%');
-  line.setAttribute('stroke', selected&&selected.kind==='dim'&&selected.id===d.id? '#4c8c6a':'#2c3832');
-  line.setAttribute('stroke-width','3.5');
+  line.setAttribute('stroke', getDimStrokeColor(d));
+  line.setAttribute('stroke-width', (selected&&selected.kind==='dim'&&selected.id===d.id) ? '4' : '3.5');
   line.setAttribute('stroke-dasharray','7 5');
-  line.setAttribute('pointer-events','auto');
-  line.setAttribute('cursor','grab');
+  line.setAttribute('pointer-events','none');
   line.dataset.dimline=d.id;
+  line.dataset.dimrole='vis';
   svg.appendChild(line);
 
   const layer=document.getElementById('toolLayer');
+  const axisClass = d.calAxis === 'H' ? ' cal-h' : (d.calAxis === 'V' ? ' cal-v' : '');
   ['1','2'].forEach(n=>{
     const h=document.createElement('div');
-    h.className='dim-handle';
+    h.className='dim-handle' + axisClass;
     h.style.left=(n==='1'?x1:x2)+'%'; h.style.top=(n==='1'?y1:y2)+'%';
     h.dataset.dim=d.id; h.dataset.end=n;
     attachHandleGestures(h,d,n);
     layer.appendChild(h);
   });
+
+  const pos = getDimLabelCoords(d);
   const label=document.createElement('div');
-  label.className='dim-label';
+  label.className='dim-label' + axisClass;
   label.dataset.dimline = d.id;
-  label.style.left=((x1+x2)/2)+'%'; label.style.top=((y1+y2)/2-12)+'%';
-  
+  label.style.left=(pos.lx*100)+'%';
+  label.style.top=(pos.ly*100)+'%';
+
   const inp = document.createElement('input');
   inp.type = 'text';
   inp.value = d.label || '';
   inp.placeholder = 'tap to edit';
   inp.dataset.id = d.id;
   inp.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
-  inp.addEventListener('click', (e) => { 
-    e.stopPropagation(); 
+  inp.addEventListener('click', (e) => {
+    e.stopPropagation();
     if(!selected || selected.kind !== 'dim' || selected.id !== d.id){
       select('dim', d.id);
       setTimeout(() => {
@@ -956,61 +1986,99 @@ function renderDim(d){
   });
   inp.addEventListener('input', (e) => {
     d.label = e.target.value;
-    persist();
+    persistDebounced();
   });
   label.appendChild(inp);
-  
-  label.addEventListener('click',(e)=>{ 
-    e.stopPropagation(); 
+
+  label.addEventListener('click',(e)=>{
+    e.stopPropagation();
     if(!selected || selected.kind !== 'dim' || selected.id !== d.id) {
-      select('dim',d.id); 
+      select('dim',d.id);
     }
   });
   layer.appendChild(label);
 }
 
-/* Tool corner gesture with real 3D orientation angle mapping */
+function updateDimDOM(d){
+  const x1=d.x1f*100, y1=d.y1f*100, x2=d.x2f*100, y2=d.y2f*100;
+  document.querySelectorAll(`#dimSvg line[data-dimline="${d.id}"]`).forEach(ln => {
+    ln.setAttribute('x1', x1+'%'); ln.setAttribute('y1', y1+'%');
+    ln.setAttribute('x2', x2+'%'); ln.setAttribute('y2', y2+'%');
+    if(ln.dataset.dimrole === 'vis'){
+      ln.setAttribute('stroke', getDimStrokeColor(d));
+      ln.setAttribute('stroke-width', (selected&&selected.kind==='dim'&&selected.id===d.id) ? '4' : '3.5');
+    }
+  });
+  const h1 = document.querySelector(`.dim-handle[data-dim="${d.id}"][data-end="1"]`);
+  if(h1){ h1.style.left = x1+'%'; h1.style.top = y1+'%'; }
+  const h2 = document.querySelector(`.dim-handle[data-dim="${d.id}"][data-end="2"]`);
+  if(h2){ h2.style.left = x2+'%'; h2.style.top = y2+'%'; }
+  const label = document.querySelector(`.dim-label[data-dimline="${d.id}"]`);
+  if(label){
+    const pos = getDimLabelCoords(d);
+    label.style.left = (pos.lx*100)+'%';
+    label.style.top = (pos.ly*100)+'%';
+    const inp = label.querySelector('input');
+    if(inp && document.activeElement !== inp){
+      inp.value = d.label || '';
+    }
+  }
+}
+
 function attachToolCornerGesture(handleEl, t, corner){
   handleEl.addEventListener('pointerdown', (e)=>{
     e.preventDefault(); e.stopPropagation();
-    handleEl.setPointerCapture(e.pointerId);
+    try { handleEl.setPointerCapture(e.pointerId); } catch(err) {}
     const rect = stage().getBoundingClientRect();
+    const startCx = (e.clientX - rect.left) / rect.width;
+    const startCy = (e.clientY - rect.top) / rect.height;
+    const startAngle = Math.atan2(startCy - t.yf, startCx - t.xf) * 180 / Math.PI;
+    const startDist = Math.max(Math.hypot(startCx - t.xf, startCy - t.yf), 0.02);
+    const startRot = t.rotationDeg || 0;
+    const startScale = t.scale || 1;
+    const startRampAngle = t.rampOrientationAngle || 0;
+    const toolEl = handleEl.closest('.tool-el');
+    const toolCanvas = toolEl ? toolEl.querySelector('canvas') : null;
 
     function onMove(ev){
       const cx = (ev.clientX - rect.left) / rect.width;
       const cy = (ev.clientY - rect.top) / rect.height;
 
       if(corner === 'topleft'){
-        const dx = cx - t.xf;
-        const dy = cy - t.yf;
-        t.rotationDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+        const curAngle = Math.atan2(cy - t.yf, cx - t.xf) * 180 / Math.PI;
+        t.rotationDeg = startRot + (curAngle - startAngle);
+        if(toolEl) positionToolEl(toolEl, t);
       } else if(corner === 'bottomright'){
-        const dx = cx - t.xf;
-        const dy = cy - t.yf;
-        const dist = Math.hypot(dx, dy);
-        t.scale = clamp(dist * 3.5, 0.2, 5);
+        const curDist = Math.hypot(cx - t.xf, cy - t.yf);
+        t.scale = clamp(startScale * (curDist / startDist), 0.2, 5);
+        if(toolEl) positionToolEl(toolEl, t);
       } else if(corner === 'topright' || corner === 'bottomleft'){
         const dx = Math.abs(cx - t.xf) * 2;
         const dy = Math.abs(cy - t.yf) * 2;
         t.wf = clamp(dx / (t.scale || 1), 0.05, 0.9);
         t.hf = clamp(dy / (t.scale || 1), 0.05, 0.9);
+        if(toolEl) positionToolEl(toolEl, t);
       } else if(corner === 'point3'){
-        const dx = cx - t.xf;
-        const dy = cy - t.yf;
-        t.rampOrientationAngle = Math.round(Math.atan2(dy, dx) * 180 / Math.PI);
+        const curAngle = Math.atan2(cy - t.yf, cx - t.xf) * 180 / Math.PI;
+        t.rampOrientationAngle = Math.round(startRampAngle + (curAngle - startAngle));
+        if(toolCanvas) drawThreeToolCanvas(toolCanvas, t);
       }
-      persist();
-      renderToolsAndDims();
     }
 
-    function onUp(ev){
-      handleEl.releasePointerCapture(e.pointerId);
+    function onUp(){
+      try { handleEl.releasePointerCapture(e.pointerId); } catch(err) {}
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+      if(toolCanvas && corner === 'bottomright'){
+        drawThreeToolCanvas(toolCanvas, t);
+      }
+      persist();
     }
 
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   });
 }
 
@@ -1018,13 +2086,97 @@ let dragTool = null;
 let dragStart = {};
 let dragDim = null;
 let dragStartDim = {};
+let activePointerId = null;
 
 stage().addEventListener('pointerdown', (e)=>{
+  const rect = stage().getBoundingClientRect();
+  const clickX = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+  const clickY = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+
+  if(dimCreatingState){
+    e.preventDefault();
+    const mode = dimCreatingState.mode || 'normal';
+    if(dimCreatingState.step === 1){
+      dimCreatingState.x1f = clickX;
+      dimCreatingState.y1f = clickY;
+      dimCreatingState.step = 2;
+      showTempDimDot(clickX, clickY, mode);
+      toast(mode === 'calH'
+        ? 'Tap 2nd point for (1) Horizontal line'
+        : mode === 'calV'
+          ? 'Tap 2nd point for (2) Vertical line'
+          : 'Tap 2nd point on photo');
+    } else if(dimCreatingState.step === 2){
+      const x1 = dimCreatingState.x1f;
+      const y1 = dimCreatingState.y1f;
+      const x2 = clickX;
+      const y2 = clickY;
+      const it = currentItem();
+
+      if(mode === 'calH' || mode === 'calV'){
+        const axis = mode === 'calH' ? 'H' : 'V';
+        let calLine = getCalLine(it, axis);
+        if(calLine){
+          calLine.x1f = x1; calLine.y1f = y1;
+          calLine.x2f = x2; calLine.y2f = y2;
+        } else {
+          calLine = {
+            id: uid(),
+            x1f: x1, y1f: y1, x2f: x2, y2f: y2,
+            label: axis === 'H' ? 'H-cal (enter len)' : 'V-cal (enter len)',
+            realLengthInches: null,
+            isCalibration: true,
+            calAxis: axis
+          };
+          it.dimensionLines.push(calLine);
+        }
+        cancelDimMode();
+        persist();
+        select('dim', calLine.id);
+        openCalibrateModal(axis);
+        return;
+      }
+
+      const newDim = {
+        id: uid(),
+        x1f: x1, y1f: y1, x2f: x2, y2f: y2,
+        label: 'tap AI 3D Est.',
+        realLengthInches: null,
+        isCalibration: false
+      };
+      // If Depth Anything V3 depth map is already cached for this photo, compute instant 3D estimate immediately!
+      const cacheKey = getPhotoCacheKey(it);
+      if(depthMapCache.has(cacheKey)){
+        const depthData = depthMapCache.get(cacheKey);
+        const { kH, kV } = getItem3DScales(it);
+        const estInches = measureLine3DInches(newDim, depthData, kH, kV);
+        newDim.realLengthInches = estInches;
+        newDim.label = estInches.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
+      } else if(it.normUnitsPerInch){
+        const est = measureLine2DInches(it, newDim);
+        if(est !== null){
+          newDim.realLengthInches = est;
+          newDim.label = est.toFixed(1) + '" (2D est.)';
+        }
+      }
+      it.dimensionLines.push(newDim);
+      cancelDimMode();
+      persist();
+      select('dim', newDim.id);
+      toast(depthMapCache.has(cacheKey)
+        ? `Depth Anything V3 estimate: ${newDim.realLengthInches.toFixed(1)}"`
+        : 'Dimension line added! Tap "AI 3D Estimate" or "Calibrate (H+V)".');
+    }
+    return;
+  }
+
   if (e.target.tagName === 'INPUT' && e.target.dataset.id) return;
 
   const toolEl = e.target.closest && e.target.closest('.tool-el');
   const handle = e.target.closest && e.target.closest('.corner-handle');
   const dimHandle = e.target.closest && e.target.closest('.dim-handle');
+
+  if(handle || dimHandle) return;
 
   let dimLineEl = null;
   if (e.target.tagName === 'line' && e.target.dataset.dimline) {
@@ -1033,55 +2185,21 @@ stage().addEventListener('pointerdown', (e)=>{
       dimLineEl = e.target.closest('.dim-label');
   }
 
-  if (dimLineEl && !handle && !dimHandle) {
+  if (dimLineEl) {
       e.preventDefault();
       const dimId = dimLineEl.dataset.dimline;
       const it = currentItem();
-      const d = it.dimensionLines.find(x => x.id === dimId);
+      const d = it && it.dimensionLines.find(x => x.id === dimId);
       if (d) {
-          select('dim', d.id);
+          if(!selected || selected.kind !== 'dim' || selected.id !== d.id){
+            select('dim', d.id);
+          }
           dragDim = d;
-          dragStartDim = { px: e.clientX, py: e.clientY, x1f: d.x1f, y1f: d.y1f, x2f: d.x2f, y2f: d.y2f };
+          activePointerId = e.pointerId;
+          dragStartDim = { px: e.clientX, py: e.clientY, x1f: d.x1f, y1f: d.y1f, x2f: d.x2f, y2f: d.y2f, moved: false };
           try { stage().setPointerCapture(e.pointerId); } catch (err) {}
       }
       return;
-  }
-
-  if(handle || dimHandle) return;
-
-  const rect = stage().getBoundingClientRect();
-  const clickX = (e.clientX - rect.left) / rect.width;
-  const clickY = (e.clientY - rect.top) / rect.height;
-
-  if(dimCreatingState){
-    e.preventDefault();
-    if(dimCreatingState.step === 1){
-      dimCreatingState.x1f = clickX;
-      dimCreatingState.y1f = clickY;
-      dimCreatingState.step = 2;
-      toast('Tap 2nd point on photo');
-    } else if(dimCreatingState.step === 2){
-      const x1 = dimCreatingState.x1f;
-      const y1 = dimCreatingState.y1f;
-      const x2 = clickX;
-      const y2 = clickY;
-      const it = currentItem();
-      const newDim = {
-        id: uid(),
-        x1f: x1, y1f: y1, x2f: x2, y2f: y2,
-        label: it.pxPerInch ? '' : 'tap AI estimate',
-        realLengthInches: null,
-        isCalibration: false
-      };
-      it.dimensionLines.push(newDim);
-      persist();
-      dimCreatingState = null;
-      document.getElementById('dimModeBtn').style.background = 'transparent';
-      toast('Dimension line created! You can now drag endpoints or use nudges.');
-      select('dim', newDim.id);
-      renderToolsAndDims();
-    }
-    return;
   }
 
   if(toolEl){
@@ -1089,11 +2207,14 @@ stage().addEventListener('pointerdown', (e)=>{
     const it = currentItem(); if(!it) return;
     const t = it.tools.find(x=>x.id===toolEl.dataset.id);
     if(!t) return;
-    select('tool', t.id);
+    if(!selected || selected.kind !== 'tool' || selected.id !== t.id){
+      select('tool', t.id);
+    }
     dragTool = t;
+    activePointerId = e.pointerId;
     dragStart = { px: e.clientX, py: e.clientY, xf: t.xf, yf: t.yf };
     try{ stage().setPointerCapture(e.pointerId); }catch(err){}
-  } else if(e.target.id==='photoStage' || e.target.id==='stagePhoto'){
+  } else {
     deselect();
   }
 });
@@ -1102,14 +2223,22 @@ stage().addEventListener('pointermove', (e)=>{
   if (dragDim) {
     e.preventDefault();
     const rect = stage().getBoundingClientRect();
-    const dx = (e.clientX - dragStartDim.px) / rect.width;
-    const dy = (e.clientY - dragStartDim.py) / rect.height;
-    dragDim.x1f = clamp(dragStartDim.x1f + dx, 0, 1);
-    dragDim.y1f = clamp(dragStartDim.y1f + dy, 0, 1);
-    dragDim.x2f = clamp(dragStartDim.x2f + dx, 0, 1);
-    dragDim.y2f = clamp(dragStartDim.y2f + dy, 0, 1);
-    persist();
-    renderToolsAndDims();
+    let dx = (e.clientX - dragStartDim.px) / rect.width;
+    let dy = (e.clientY - dragStartDim.py) / rect.height;
+    const minDx = -Math.min(dragStartDim.x1f, dragStartDim.x2f);
+    const maxDx = 1 - Math.max(dragStartDim.x1f, dragStartDim.x2f);
+    const minDy = -Math.min(dragStartDim.y1f, dragStartDim.y2f);
+    const maxDy = 1 - Math.max(dragStartDim.y1f, dragStartDim.y2f);
+    dx = clamp(dx, minDx, maxDx);
+    dy = clamp(dy, minDy, maxDy);
+    dragDim.x1f = dragStartDim.x1f + dx;
+    dragDim.y1f = dragStartDim.y1f + dy;
+    dragDim.x2f = dragStartDim.x2f + dx;
+    dragDim.y2f = dragStartDim.y2f + dy;
+    if(Math.abs(e.clientX - dragStartDim.px) > 3 || Math.abs(e.clientY - dragStartDim.py) > 3){
+      dragStartDim.moved = true;
+    }
+    updateDimDOM(dragDim);
     return;
   }
 
@@ -1120,49 +2249,79 @@ stage().addEventListener('pointermove', (e)=>{
   const dy = (e.clientY - dragStart.py) / rect.height;
   dragTool.xf = clamp(dragStart.xf + dx, 0, 1);
   dragTool.yf = clamp(dragStart.yf + dy, 0, 1);
-  persist();
   const el = document.querySelector('.tool-el[data-id="'+dragTool.id+'"]');
   if(el) positionToolEl(el, dragTool);
 });
 
-stage().addEventListener('pointerup', (e)=>{
+function endStageDrag(){
+  if(activePointerId !== null){
+    try { stage().releasePointerCapture(activePointerId); } catch(err) {}
+    activePointerId = null;
+  }
   if(dragTool){
     dragTool = null;
+    persist();
   }
   if(dragDim){
+    const movedDim = dragDim;
+    const wasMoved = dragStartDim.moved;
     dragDim = null;
+    if(wasMoved){
+      recalcDimAfterMove(currentItem(), movedDim);
+      updateDimDOM(movedDim);
+    }
+    persist();
   }
-});
+}
+
+stage().addEventListener('pointerup', endStageDrag);
+stage().addEventListener('pointercancel', endStageDrag);
 
 function attachHandleGestures(h,d,end){
   h.addEventListener('pointerdown',(e)=>{
+    if(dimCreatingState) return;
     e.preventDefault(); e.stopPropagation();
     try { h.setPointerCapture(e.pointerId); } catch(err) {}
-    select('dim', d.id);
+    if(!selected || selected.kind !== 'dim' || selected.id !== d.id){
+      selectDimInPlace(d.id);
+    }
     function move(ev){
       const rect=stage().getBoundingClientRect();
       let xf=(ev.clientX-rect.left)/rect.width, yf=(ev.clientY-rect.top)/rect.height;
       if(end==='1'){ d.x1f=clamp(xf,0,1); d.y1f=clamp(yf,0,1); } else { d.x2f=clamp(xf,0,1); d.y2f=clamp(yf,0,1); }
-      renderToolsAndDims();
+      updateDimDOM(d);
     }
-    function up(ev){ try{ h.releasePointerCapture(e.pointerId); }catch(err){} document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up); persist(); }
+    function up(){
+      try{ h.releasePointerCapture(e.pointerId); }catch(err){}
+      document.removeEventListener('pointermove',move);
+      document.removeEventListener('pointerup',up);
+      document.removeEventListener('pointercancel',up);
+      recalcDimAfterMove(currentItem(), d);
+      updateDimDOM(d);
+      persist();
+    }
     document.addEventListener('pointermove',move);
     document.addEventListener('pointerup',up);
+    document.addEventListener('pointercancel',up);
   });
 }
 
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
 /* ---- selection + control dock ---- */
-function select(kind,id){
-  selected={kind,id};
-  renderToolsAndDims();
+function updateDockForSelection(){
+  if(!selected){
+    document.getElementById('controlDock').classList.remove('show');
+    document.getElementById('rampControls').style.display = 'none';
+    document.getElementById('dimDock').style.display = 'none';
+    return;
+  }
   document.getElementById('controlDock').classList.add('show');
-  document.getElementById('dimDock').style.display = kind==='dim' ? 'flex' : 'none';
+  document.getElementById('dimDock').style.display = selected.kind==='dim' ? 'flex' : 'none';
 
   const it = currentItem();
-  if(kind==='tool'){
-    const t = it.tools.find(x=>x.id===id);
+  if(selected.kind==='tool'){
+    const t = it && it.tools.find(x=>x.id===selected.id);
     if(t && (t.type === 'ramp-3d' || t.type === 'handrail-fold')){
       document.getElementById('rampControls').style.display = 'block';
       document.getElementById('standardDockActions').style.display = 'none';
@@ -1178,14 +2337,31 @@ function select(kind,id){
     }
   } else {
     document.getElementById('rampControls').style.display = 'none';
-    document.getElementById('standardDockActions').style.display = 'flex';
+    document.getElementById('standardDockActions').style.display = 'none';
+    updateDimStatusDisplay();
   }
+}
+
+function selectDimInPlace(dimId){
+  selected = { kind:'dim', id: dimId };
+  document.querySelectorAll('.tool-el.selected').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.corner-handle').forEach(el => el.remove());
+  const it = currentItem();
+  if(it){
+    it.dimensionLines.forEach(line => updateDimDOM(line));
+  }
+  updateDockForSelection();
+}
+
+function select(kind,id){
+  selected={kind,id};
+  renderToolsAndDims();
+  updateDockForSelection();
 }
 
 function deselect(){
   selected=null;
-  document.getElementById('controlDock').classList.remove('show');
-  document.getElementById('rampControls').style.display = 'none';
+  updateDockForSelection();
   renderToolsAndDims();
 }
 
@@ -1210,7 +2386,9 @@ document.querySelectorAll('.view-mode-btn').forEach(btn=>{
     t.viewMode = btn.dataset.view;
     updateViewModeButtons(t.viewMode);
     persist();
-    renderToolsAndDims();
+    const canvas = document.querySelector(`.tool-el[data-id="${t.id}"] canvas`);
+    if(canvas) drawThreeToolCanvas(canvas, t);
+    else renderToolsAndDims();
   });
 });
 
@@ -1225,8 +2403,9 @@ document.querySelectorAll('.view-mode-btn').forEach(btn=>{
     if(id==='rampLengthRange') t.rampLength = val;
     if(id==='rampWidthRange') t.rampWidth = val;
     if(id==='rampWeightRange') t.rampWeight = val;
-    persist();
-    renderToolsAndDims();
+    const canvas = document.querySelector(`.tool-el[data-id="${t.id}"] canvas`);
+    if(canvas) drawThreeToolCanvas(canvas, t);
+    persistDebounced();
   });
 });
 
@@ -1236,7 +2415,6 @@ document.getElementById('delete3dToolBtn').addEventListener('click', ()=>{
   it.tools = it.tools.filter(x => x.id !== selected.id);
   deselect();
   persist();
-  renderToolsAndDims();
 });
 
 document.querySelectorAll('.nudgepad button').forEach(b=>{
@@ -1246,18 +2424,26 @@ document.querySelectorAll('.nudgepad button').forEach(b=>{
     const step=0.01;
     if(selected.kind==='tool'){
       const t=it.tools.find(x=>x.id===selected.id);
+      if(!t) return;
       if(b.dataset.nudge==='up')t.yf=clamp(t.yf-step,0,1);
       if(b.dataset.nudge==='down')t.yf=clamp(t.yf+step,0,1);
       if(b.dataset.nudge==='left')t.xf=clamp(t.xf-step,0,1);
       if(b.dataset.nudge==='right')t.xf=clamp(t.xf+step,0,1);
+      const el = document.querySelector(`.tool-el[data-id="${t.id}"]`);
+      if(el) positionToolEl(el, t);
     } else {
       const d=it.dimensionLines.find(x=>x.id===selected.id);
-      const dx = b.dataset.nudge==='left'?-step:b.dataset.nudge==='right'?step:0;
-      const dy = b.dataset.nudge==='up'?-step:b.dataset.nudge==='down'?step:0;
-      d.x1f=clamp(d.x1f+dx,0,1); d.x2f=clamp(d.x2f+dx,0,1);
-      d.y1f=clamp(d.y1f+dy,0,1); d.y2f=clamp(d.y2f+dy,0,1);
+      if(!d) return;
+      let dx = b.dataset.nudge==='left'?-step:b.dataset.nudge==='right'?step:0;
+      let dy = b.dataset.nudge==='up'?-step:b.dataset.nudge==='down'?step:0;
+      dx = clamp(dx, -Math.min(d.x1f, d.x2f), 1 - Math.max(d.x1f, d.x2f));
+      dy = clamp(dy, -Math.min(d.y1f, d.y2f), 1 - Math.max(d.y1f, d.y2f));
+      d.x1f += dx; d.x2f += dx;
+      d.y1f += dy; d.y2f += dy;
+      recalcDimAfterMove(it, d);
+      updateDimDOM(d);
     }
-    persist(); renderToolsAndDims();
+    persistDebounced();
   });
 });
 
@@ -1267,42 +2453,387 @@ document.querySelectorAll('#controlDock [data-act]').forEach(b=>{
     const it=currentItem();
     if(selected.kind==='tool'){
       const t=it.tools.find(x=>x.id===selected.id);
+      if(!t) return;
       switch(b.dataset.act){
         case 'rotL': t.rotationDeg-=15; break;
         case 'rotR': t.rotationDeg+=15; break;
         case 'scaleUp': t.scale=Math.min(5,t.scale*1.1); break;
         case 'scaleDown': t.scale=Math.max(0.2,t.scale*0.9); break;
         case 'flip': t.flipped=!t.flipped; break;
-        case 'del': it.tools=it.tools.filter(x=>x.id!==t.id); deselect(); break;
+        case 'del': it.tools=it.tools.filter(x=>x.id!==t.id); deselect(); persist(); return;
       }
+      const el = document.querySelector(`.tool-el[data-id="${t.id}"]`);
+      if(el) positionToolEl(el, t);
+      persist();
     } else {
       if(b.dataset.act==='delDim'){
-        it.dimensionLines=it.dimensionLines.filter(x=>x.id!==selected.id); deselect();
+        const removed = it.dimensionLines.find(x=>x.id===selected.id);
+        it.dimensionLines=it.dimensionLines.filter(x=>x.id!==selected.id);
+        deselect();
+        if(removed && (removed.calAxis === 'H' || removed.calAxis === 'V')){
+          refreshCalibrationAndEstimates(it);
+        }
+        persist();
       }
     }
-    persist(); renderToolsAndDims();
   });
 });
 
-document.getElementById('aiEstBtn').addEventListener('click',()=>{
-  const it=currentItem();
-  const d=it.dimensionLines.find(x=>x.id===selected.id);
-  const dx=d.x2f-d.x1f, dy=d.y2f-d.y1f;
-  const pixLen = Math.hypot(dx*stage().clientWidth, dy*stage().clientHeight);
-  if(!it.pxPerInch){
-    const real = prompt('Calibration needed first.\nWhat is the real-world length of this line, in inches?');
-    const val = parseFloat(real);
-    if(!val || val<=0){ toast('Calibration cancelled'); return; }
-    it.pxPerInch = pixLen/val;
-    d.realLengthInches = val; d.isCalibration = true;
-    d.label = val.toFixed(1)+'" (calibration)';
-    toast('Calibrated. Add more lines for AI estimates.');
-  } else {
-    const est = pixLen/it.pxPerInch;
-    d.realLengthInches = est;
-    d.label = est.toFixed(1)+'" (AI est.)';
+/* ================= DUAL-AXIS (H + V) CALIBRATION & DEPTH ANYTHING V3 WORKFLOW ================= */
+let calUnit = 'in';
+
+function setCalProgress(show, pct = 0, text = ''){
+  const wrap = document.getElementById('calProgressWrap');
+  const fill = document.getElementById('calProgressFill');
+  const lbl = document.getElementById('calProgressLabel');
+  wrap.style.display = show ? 'block' : 'none';
+  if(show){
+    fill.style.width = clamp(pct, 0, 100) + '%';
+    if(text) lbl.textContent = text;
   }
-  persist(); renderToolsAndDims();
+}
+
+function updateCalModalUI(){
+  const it = currentItem();
+  if(!it) return;
+  const calH = getCalLine(it, 'H');
+  const calV = getCalLine(it, 'V');
+
+  const hBadge = document.getElementById('calHStatus');
+  const vBadge = document.getElementById('calVStatus');
+  const hInp = document.getElementById('calHInput');
+  const vInp = document.getElementById('calVInput');
+
+  if(calH){
+    hBadge.textContent = calH.realLengthInches ? `✓ Plotted (${calH.realLengthInches.toFixed(1)}")` : 'Plotted — enter length';
+    hBadge.classList.add('ready');
+    if(calH.realLengthInches > 0 && !hInp.value){
+      hInp.value = (calUnit === 'cm' ? calH.realLengthInches * 2.54 : calH.realLengthInches).toFixed(1);
+    }
+  } else {
+    hBadge.textContent = 'Not plotted';
+    hBadge.classList.remove('ready');
+  }
+
+  if(calV){
+    vBadge.textContent = calV.realLengthInches ? `✓ Plotted (${calV.realLengthInches.toFixed(1)}")` : 'Plotted — enter length';
+    vBadge.classList.add('ready');
+    if(calV.realLengthInches > 0 && !vInp.value){
+      vInp.value = (calUnit === 'cm' ? calV.realLengthInches * 2.54 : calV.realLengthInches).toFixed(1);
+    }
+  } else {
+    vBadge.textContent = 'Not plotted';
+    vBadge.classList.remove('ready');
+  }
+
+  const selDim = (selected && selected.kind === 'dim') ? it.dimensionLines.find(x => x.id === selected.id) : null;
+  document.getElementById('assignSelectedHBtn').style.display = (selDim && selDim.calAxis !== 'H') ? 'inline-flex' : 'none';
+  document.getElementById('assignSelectedVBtn').style.display = (selDim && selDim.calAxis !== 'V') ? 'inline-flex' : 'none';
+
+  document.querySelectorAll('.cal-unit-suffix').forEach(el => { el.textContent = calUnit; });
+}
+
+function openCalibrateModal(focusAxis = null){
+  const it = currentItem();
+  if(!it || !it.photo){ toast('Add a photo first'); return; }
+
+  const calH = getCalLine(it, 'H');
+  const calV = getCalLine(it, 'V');
+  const hInp = document.getElementById('calHInput');
+  const vInp = document.getElementById('calVInput');
+
+  hInp.value = (calH && calH.realLengthInches > 0)
+    ? (calUnit === 'cm' ? calH.realLengthInches * 2.54 : calH.realLengthInches).toFixed(1)
+    : '';
+  vInp.value = (calV && calV.realLengthInches > 0)
+    ? (calUnit === 'cm' ? calV.realLengthInches * 2.54 : calV.realLengthInches).toFixed(1)
+    : '';
+
+  setCalProgress(false);
+  document.querySelectorAll('.cal-chip').forEach(c => c.classList.remove('active'));
+  updateCalModalUI();
+
+  const cacheKey = getPhotoCacheKey(it);
+  const previewBtn = document.getElementById('toggleDepthPreviewBtn');
+  const previewBox = document.getElementById('depthPreviewBox');
+  if(depthMapCache.has(cacheKey)){
+    previewBtn.style.display = 'inline-flex';
+    renderDepthPreview(depthMapCache.get(cacheKey), it);
+  } else {
+    previewBtn.style.display = 'none';
+    previewBox.style.display = 'none';
+  }
+
+  openModal('calibrateModal');
+  if(focusAxis === 'H') setTimeout(() => hInp.focus(), 120);
+  else if(focusAxis === 'V') setTimeout(() => vInp.focus(), 120);
+}
+
+document.getElementById('calDimBtn').addEventListener('click', () => openCalibrateModal());
+
+document.getElementById('plotCalHBtn').addEventListener('click', () => {
+  closeModal('calibrateModal');
+  startDimCreation('calH');
+});
+
+document.getElementById('plotCalVBtn').addEventListener('click', () => {
+  closeModal('calibrateModal');
+  startDimCreation('calV');
+});
+
+function assignSelectedLineToAxis(axis){
+  const it = currentItem();
+  if(!it || !selected || selected.kind !== 'dim') return;
+  const d = it.dimensionLines.find(x => x.id === selected.id);
+  if(!d) return;
+  // Clear previous line assigned to this axis
+  it.dimensionLines.forEach(ln => {
+    if(ln.id !== d.id && ln.calAxis === axis){
+      delete ln.calAxis;
+      ln.isCalibration = false;
+    }
+  });
+  d.calAxis = axis;
+  d.isCalibration = true;
+  if(!d.realLengthInches){
+    d.label = axis === 'H' ? 'H-cal (enter len)' : 'V-cal (enter len)';
+  }
+  persist();
+  renderToolsAndDims();
+  updateCalModalUI();
+  const inp = document.getElementById(axis === 'H' ? 'calHInput' : 'calVInput');
+  if(inp) inp.focus();
+  toast(`Assigned selected line as (${axis === 'H' ? '1) Horizontal' : '2) Vertical'} calibration`);
+}
+
+document.getElementById('assignSelectedHBtn').addEventListener('click', () => assignSelectedLineToAxis('H'));
+document.getElementById('assignSelectedVBtn').addEventListener('click', () => assignSelectedLineToAxis('V'));
+
+document.getElementById('toggleDepthPreviewBtn').addEventListener('click', ()=>{
+  const box = document.getElementById('depthPreviewBox');
+  const isShown = box.style.display === 'block';
+  box.style.display = isShown ? 'none' : 'block';
+});
+
+document.querySelectorAll('.cal-unit-toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const newUnit = btn.dataset.unit;
+    if(newUnit === calUnit) return;
+    ['calHInput', 'calVInput'].forEach(id => {
+      const inp = document.getElementById(id);
+      const curVal = parseFloat(inp.value);
+      if(curVal > 0){
+        inp.value = (newUnit === 'cm' ? curVal * 2.54 : curVal / 2.54).toFixed(1);
+      }
+    });
+    calUnit = newUnit;
+    document.getElementById('calUnitIn').classList.toggle('active', calUnit === 'in');
+    document.getElementById('calUnitCm').classList.toggle('active', calUnit === 'cm');
+    document.querySelectorAll('.cal-unit-suffix').forEach(el => { el.textContent = calUnit; });
+  });
+});
+
+document.querySelectorAll('.cal-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const axis = chip.dataset.axis;
+    const inches = parseFloat(chip.dataset.in);
+    const val = calUnit === 'cm' ? (inches * 2.54) : inches;
+    const targetInput = document.getElementById(axis === 'H' ? 'calHInput' : 'calVInput');
+    targetInput.value = val.toFixed(1);
+    document.querySelectorAll(`.cal-chip[data-axis="${axis}"]`).forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+
+document.getElementById('applyCalibrateBtn').addEventListener('click', async () => {
+  const it = currentItem();
+  if(!it || !it.photo) return;
+
+  const calH = getCalLine(it, 'H');
+  const calV = getCalLine(it, 'V');
+
+  const rawH = parseFloat(document.getElementById('calHInput').value);
+  const rawV = parseFloat(document.getElementById('calVInput').value);
+  const hInches = (rawH > 0) ? (calUnit === 'cm' ? rawH / 2.54 : rawH) : null;
+  const vInches = (rawV > 0) ? (calUnit === 'cm' ? rawV / 2.54 : rawV) : null;
+
+  if(!calH && !calV){
+    toast('Plot at least (1) Horizontal or (2) Vertical line on the photo first.');
+    return;
+  }
+  if((calH && !hInches) && (calV && !vInches)){
+    toast('Please enter the known real-world length for your plotted line(s).');
+    return;
+  }
+  if(calH && hInches){
+    if(getDimNormLength(calH) <= 1e-6){ toast('Horizontal line is too short.'); return; }
+    calH.realLengthInches = hInches;
+    calH.isCalibration = true;
+    calH.label = hInches.toFixed(1) + '" (H-cal)';
+  }
+  if(calV && vInches){
+    if(getDimNormLength(calV) <= 1e-6){ toast('Vertical line is too short.'); return; }
+    calV.realLengthInches = vInches;
+    calV.isCalibration = true;
+    calV.label = vInches.toFixed(1) + '" (V-cal)';
+  }
+
+  // Always compute 2D dual-axis fallback scales
+  it.normUnitsPerInchH = (calH && calH.realLengthInches > 0) ? (getDimNormLength(calH) / calH.realLengthInches) : null;
+  it.normUnitsPerInchV = (calV && calV.realLengthInches > 0) ? (getDimNormLength(calV) / calV.realLengthInches) : null;
+  it.normUnitsPerInch = (it.normUnitsPerInchH && it.normUnitsPerInchV)
+    ? 0.5 * (it.normUnitsPerInchH + it.normUnitsPerInchV)
+    : (it.normUnitsPerInchH || it.normUnitsPerInchV || null);
+  if(it.normUnitsPerInch){
+    it.pxPerInch = it.normUnitsPerInch * (stage().clientHeight || 400);
+  }
+
+  const useAi = document.getElementById('calUseAiDepth').checked;
+  const applyBtn = document.getElementById('applyCalibrateBtn');
+  const origText = applyBtn.textContent;
+  applyBtn.disabled = true;
+
+  const hasBoth = !!(calH && calH.realLengthInches > 0 && calV && calV.realLengthInches > 0);
+
+  if(useAi){
+    try{
+      const depthData = await fetchOrGetDepthMap(it, (pct, msg) => setCalProgress(true, pct, msg));
+      const solved = solveDualAxis3DScales(calH, calV, depthData);
+      it.depthScaleH = solved.scaleH;
+      it.depthScaleV = solved.scaleV;
+      it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
+      it.depthCalibrated = solved.calibrated;
+      it.depthCalMode = solved.mode;
+
+      // Recalculate all non-calibration dimension lines using Depth Anything V3 + Dual-Axis H/V calibration
+      it.dimensionLines.forEach(line => {
+        if(line.calAxis !== 'H' && line.calAxis !== 'V'){
+          const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV);
+          line.realLengthInches = est;
+          line.label = est.toFixed(1) + '" (3D AI)';
+        }
+        updateDimDOM(line);
+      });
+
+      persist();
+      renderToolsAndDims();
+      updateDimStatusDisplay();
+      setCalProgress(false);
+      closeModal('calibrateModal');
+      toast(hasBoth
+        ? 'Depth Anything V3 H+V dual-axis calibrated — all room dimensions updated!'
+        : 'Depth Anything V3 1-axis calibrated! Plot the second axis (H & V) for maximum accuracy.');
+      applyBtn.disabled = false;
+      applyBtn.textContent = origText;
+      return;
+    }catch(err){
+      console.warn('Depth Anything V3 unavailable during calibration, using 2D H+V fallback:', err);
+      toast('Depth Anything V3 offline/unavailable — saved 2D H+V calibration instead.');
+    }
+  }
+
+  // 2D H+V calibration fallback
+  it.dimensionLines.forEach(line => {
+    if(line.calAxis !== 'H' && line.calAxis !== 'V' && line.label && (line.label.includes('est.') || line.label.includes('AI'))){
+      const est = measureLine2DInches(it, line);
+      if(est !== null){
+        line.realLengthInches = est;
+        line.label = est.toFixed(1) + '" (2D est.)';
+      }
+    }
+    updateDimDOM(line);
+  });
+  persist();
+  renderToolsAndDims();
+  updateDimStatusDisplay();
+  setCalProgress(false);
+  closeModal('calibrateModal');
+  toast(hasBoth ? '2D H+V dual-axis calibration applied!' : '1-axis calibration applied!');
+  applyBtn.disabled = false;
+  applyBtn.textContent = origText;
+});
+
+document.getElementById('aiEstBtn').addEventListener('click', async ()=>{
+  if(!selected || selected.kind !== 'dim') return;
+  const it = currentItem();
+  if(!it || !it.photo){ toast('Add a photo first'); return; }
+  const d = it.dimensionLines.find(x => x.id === selected.id);
+  if(!d) return;
+
+  if(d.calAxis === 'H' || d.calAxis === 'V'){
+    openCalibrateModal(d.calAxis);
+    return;
+  }
+
+  const normLen = getDimNormLength(d);
+  if(normLen <= 1e-6){
+    toast('Line is too short — drag endpoints apart first.');
+    return;
+  }
+
+  const aiBtn = document.getElementById('aiEstBtn');
+  if(aiBtn.disabled) return;
+  const origText = aiBtn.textContent;
+  aiBtn.disabled = true;
+
+  const isCached = depthMapCache.has(getPhotoCacheKey(it));
+  if(!isCached){
+    aiBtn.textContent = 'Loading DA3...';
+  }
+
+  try{
+    const depthData = await fetchOrGetDepthMap(it, (pct, msg) => {
+      aiBtn.textContent = pct < 95 ? `DA3 ${pct}%...` : 'Analyzing 3D...';
+      document.getElementById('dimStatusText').textContent = msg;
+    });
+
+    // Automatically anchor Depth Anything V3 scales if H and/or V calibration lines already exist on this photo
+    const calH = getCalLine(it, 'H');
+    const calV = getCalLine(it, 'V');
+    if((calH && calH.realLengthInches > 0) || (calV && calV.realLengthInches > 0)){
+      const solved = solveDualAxis3DScales(calH, calV, depthData);
+      it.depthScaleH = solved.scaleH;
+      it.depthScaleV = solved.scaleV;
+      it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
+      it.depthCalibrated = solved.calibrated;
+      it.depthCalMode = solved.mode;
+    }
+
+    const { kH, kV } = getItem3DScales(it);
+    const estInches = measureLine3DInches(d, depthData, kH, kV);
+    d.realLengthInches = estInches;
+    d.isCalibration = false;
+    d.label = estInches.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
+
+    persist();
+    updateDimDOM(d);
+    updateDimStatusDisplay();
+
+    if(it.depthCalMode === 'HV'){
+      toast(`H+V Calibrated Depth Anything V3: ${estInches.toFixed(1)}"`);
+    } else if(it.depthCalibrated){
+      toast(`Depth Anything V3 estimate: ${estInches.toFixed(1)}" — Add both H & V lines for highest accuracy.`);
+    } else {
+      toast(`Depth Anything V3 estimate: ${estInches.toFixed(1)}" — Tap "Calibrate (H+V)" to plot H & V references.`);
+    }
+  }catch(err){
+    console.error('Depth Anything V3 estimation error:', err);
+    const est2D = measureLine2DInches(it, d);
+    if(est2D !== null){
+      d.realLengthInches = est2D;
+      d.label = est2D.toFixed(1) + '" (2D est.)';
+      persist();
+      updateDimDOM(d);
+      toast(`Depth Anything V3 offline — used 2D calibration: ${est2D.toFixed(1)}"`);
+    } else {
+      toast('Depth Anything V3 needs internet once to cache. Opening H+V calibration...');
+      openCalibrateModal();
+    }
+  }finally{
+    aiBtn.disabled = false;
+    aiBtn.textContent = origText;
+    updateDimStatusDisplay();
+  }
 });
 
 document.getElementById('editLabelBtn').addEventListener('click',()=>{
@@ -1340,7 +2871,7 @@ document.getElementById('confirmModalOkBtn').addEventListener('click', ()=>{
 
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
-/* ================= EXPORT (Word Doc & Synchronized Scaling) ================= */
+/* ================= EXPORT (Consolidated MHTML .doc Matching Reference Word Style) ================= */
 function openExport(){
   const c=getCase(currentCaseId);
   document.getElementById('reportSubtitle').value = c.address||'';
@@ -1375,7 +2906,7 @@ function openExport(){
     if(id==='exportVisitDate') c.visitDate = document.getElementById(id).value;
     if(id==='materialsText') c.materialsText = document.getElementById(id).value;
     if(id==='railDiameter') c.railDiameter = document.getElementById(id).value;
-    persist();
+    persistDebounced();
   });
 });
 
@@ -1387,6 +2918,10 @@ function drawSvgToolOnCanvas(ctx, t, W, H){
     if(!svgContent.includes('xmlns')){
       svgContent = svgContent.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
     }
+    svgContent = svgContent.replace(/<svg\b([^>]*)>/i, (match, attrs) => {
+      const cleaned = attrs.replace(/\b(width|height)\s*=\s*["'][^"']*["']/gi, '');
+      return `<svg${cleaned} width="${Math.max(1, Math.round(w))}" height="${Math.max(1, Math.round(h))}">`;
+    });
     const blob = new Blob([svgContent], {type: 'image/svg+xml;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const img = new Image();
@@ -1418,7 +2953,7 @@ function renderComposite(it, skipText=false){
       canvas.width=img.naturalWidth; canvas.height=img.naturalHeight;
       const ctx=canvas.getContext('2d');
       ctx.drawImage(img,0,0);
-      
+
       for(const t of it.tools){
         if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
           const dataUrl = await new Promise(res => renderThreeToolToCanvas(t, canvas.width, canvas.height, res));
@@ -1436,6 +2971,7 @@ function renderComposite(it, skipText=false){
                 ctx.restore();
                 resImg();
               };
+              threeImg.onerror = () => resImg();
               threeImg.src = dataUrl;
             });
           }
@@ -1447,6 +2983,7 @@ function renderComposite(it, skipText=false){
       it.dimensionLines.forEach(d=>drawDimOnCanvas(ctx,d,canvas.width,canvas.height, skipText));
       resolve(canvas.toDataURL('image/png'));
     };
+    img.onerror = () => resolve('');
     img.src=it.photo;
   });
 }
@@ -1456,93 +2993,16 @@ function renderThreeToolToCanvas(t, W, H, callback){
   const h = Math.round(t.hf * t.scale * H);
   if(w <= 0 || h <= 0){ callback(''); return; }
 
-  const offscreen = document.createElement('canvas');
-  offscreen.width = w; offscreen.height = h;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
-
-  let camDist = 3.8;
-  let azim = (t.rampOrientationAngle || 0) * Math.PI / 180;
-  if(t.viewMode === 'front'){
-    camera.position.set(Math.sin(azim)*camDist, 0.3, Math.cos(azim)*camDist);
-  } else if(t.viewMode === 'side'){
-    camera.position.set(Math.sin(azim + Math.PI/2)*camDist, 0.3, Math.cos(azim + Math.PI/2)*camDist);
-  } else {
-    camera.position.set(Math.sin(azim)*3.2, 2.2, Math.cos(azim)*3.2);
+  try{
+    const srcCanvas = renderThreeSceneToTarget(t, w, h);
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    out.getContext('2d').drawImage(srcCanvas, 0, 0, w, h);
+    callback(out.toDataURL('image/png'));
+  }catch(e){
+    console.error('3D export render failed:', e);
+    callback('');
   }
-  camera.lookAt(0, 0, 0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: offscreen, alpha: true, antialias: true });
-  renderer.setSize(w, h);
-
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
-  scene.add(ambientLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-  dirLight.position.set(5, 12, 8);
-  scene.add(dirLight);
-
-  const rw = t.rampWidth || 1.0;
-  const rl = t.rampLength || 1.2;
-  const rh = t.rampHeight || 0.6;
-  const depth = t.rampWeight || 0.8;
-
-  if(t.type === 'ramp-3d'){
-    const shape = new THREE.Shape();
-    shape.moveTo(-rl/2, 0);
-    shape.lineTo(rl/2, 0);
-    shape.lineTo(rl/2, rh);
-    shape.lineTo(-rl/2, 0);
-
-    const extrudeSettings = {
-      steps: 1,
-      depth: rw * depth,
-      bevelEnabled: true,
-      bevelThickness: 0.03,
-      bevelSize: 0.03,
-      bevelSegments: 3
-    };
-    const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-    geometry.center();
-
-    const material = new THREE.MeshStandardMaterial({ color: 0x508f6d, roughness: 0.35, metalness: 0.25 });
-    const mesh = new THREE.Mesh(geometry, material);
-    scene.add(mesh);
-  } else if(t.type === 'handrail-fold'){
-    const group = new THREE.Group();
-    const plateGeo = new THREE.BoxGeometry(0.15, rh * 1.2, 0.4);
-    const plateMat = new THREE.MeshStandardMaterial({ color: 0xb8c9be, metalness: 0.8, roughness: 0.2 });
-    const plate = new THREE.Mesh(plateGeo, plateMat);
-    plate.position.set(-rl/2, 0, 0);
-    group.add(plate);
-
-    const curve = new THREE.CurvePath();
-    const p1 = new THREE.Vector3(-rl/2, rh/2, 0);
-    const p2 = new THREE.Vector3(rl/2 - 0.2, rh/2, 0);
-    const p3 = new THREE.Vector3(rl/2 - 0.2, -rh/2, 0);
-    const p4 = new THREE.Vector3(-rl/2, -rh/2, 0);
-
-    curve.add(new THREE.LineCurve3(p1, p2));
-    curve.add(new THREE.QuadraticBezierCurve3(p2, new THREE.Vector3(rl/2, 0, 0), p3));
-    curve.add(new THREE.LineCurve3(p3, p4));
-
-    const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.07 * depth, 16, false);
-    const railMat = new THREE.MeshStandardMaterial({ color: 0xf5f7f6, roughness: 0.1, metalness: 0.3 });
-    const rail = new THREE.Mesh(tubeGeo, railMat);
-    group.add(rail);
-
-    const midBarGeo = new THREE.CylinderGeometry(0.05 * depth, 0.05 * depth, rh, 16);
-    const midBar = new THREE.Mesh(midBarGeo, railMat);
-    midBar.position.set(0, 0, 0);
-    group.add(midBar);
-
-    scene.add(group);
-  }
-
-  renderer.render(scene, camera);
-  const dataUrl = offscreen.toDataURL('image/png');
-  renderer.dispose();
-  callback(dataUrl);
 }
 
 function drawToolOnCanvas(ctx,t,W,H){
@@ -1616,77 +3076,350 @@ function drawRealisticToolShape(ctx,type,w,h){
 
 function drawDimOnCanvas(ctx,d,W,H, skipText=false){
   const x1=d.x1f*W, y1=d.y1f*H, x2=d.x2f*W, y2=d.y2f*H;
+  const scaleFactor = W / 536;
   ctx.save();
-  ctx.strokeStyle='#2c3832'; ctx.lineWidth=3; ctx.setLineDash([10,6]);
+  ctx.strokeStyle='#2c3832';
+  ctx.lineWidth = 3.5 * scaleFactor;
+  ctx.setLineDash([7 * scaleFactor, 5 * scaleFactor]);
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.setLineDash([]);
   if(!skipText && d.label){
-    ctx.fillStyle='rgba(226,234,229,0.95)'; ctx.strokeStyle='#4c8c6a'; ctx.lineWidth=1.5;
-    ctx.font='bold 16px sans-serif';
-    const tx=(x1+x2)/2, ty=(y1+y2)/2;
-    const m=ctx.measureText(d.label);
-    const pw=m.width+16, ph=28;
-    ctx.fillRect(tx - pw/2, ty - ph/2, pw, ph);
-    ctx.strokeRect(tx - pw/2, ty - ph/2, pw, ph);
-    ctx.fillStyle='#2c3832'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const fontSize = Math.round(14 * scaleFactor);
+    ctx.font = `bold ${fontSize}px ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace`;
+    const pos = getDimLabelCoords(d);
+    const m = ctx.measureText(d.label);
+    const padX = 8 * scaleFactor;
+    const padY = 4 * scaleFactor;
+    const pw = m.width + padX * 2;
+    const ph = fontSize + padY * 2;
+    const radius = 5 * scaleFactor;
+    const tx = clamp(pos.lx * W, pw / 2 + 4, W - pw / 2 - 4);
+    const ty = clamp(pos.ly * H, ph / 2 + 4, H - ph / 2 - 4);
+
+    ctx.fillStyle = 'rgba(226,234,229,0.95)';
+    ctx.strokeStyle = '#4c8c6a';
+    ctx.lineWidth = Math.max(1, 1.2 * scaleFactor);
+    ctx.beginPath();
+    if(ctx.roundRect){
+      ctx.roundRect(tx - pw/2, ty - ph/2, pw, ph, radius);
+    } else {
+      ctx.rect(tx - pw/2, ty - ph/2, pw, ph);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#2c3832';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillText(d.label, tx, ty);
   }
   ctx.restore();
 }
 
-/* Word Document (.doc / .docx) export with proper HTML MIME type for Microsoft Word compatibility */
-document.getElementById('exportDocxBtn').addEventListener('click', async ()=>{
-  const c=getCase(currentCaseId);
-  let htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>YCH Home Modification Report</title><style>
-    body { font-family: Arial, sans-serif; line-height: 1.5; color: #2c3832; padding: 20px; }
-    h1 { color: #4c8c6a; font-size: 22px; }
-    h3 { color: #3b6d53; font-size: 16px; margin-top: 20px; }
-    p { font-size: 14px; }
-  </style></head><body>`;
-  
-  htmlContent += `<h1>${escapeHtml(document.getElementById('reportTitle').value)} ${escapeHtml(c.address)}</h1>`;
-  
-  htmlContent += `<table style="width: 100%; border-collapse: collapse; border: 1px solid transparent; margin-bottom: 20px;">
-    <tr><td style="padding: 5px; border: 1px solid transparent;"><b>Visit Date:</b> ${escapeHtml(c.visitDate)}</td></tr>
-    <tr><td style="padding: 5px; border: 1px solid transparent;"><b>Materials:</b> ${escapeHtml(c.materialsText)} | <b>Rail Diameter:</b> ${escapeHtml(c.railDiameter)}</td></tr>
-  </table><hr style="border: none; border-top: 1px solid #b8c9be; margin: 15px 0;">`;
+/* Format ISO date (YYYY-MM-DD) to DD-MM-YYYY matching reference Word document */
+function formatReportDate(isoStr){
+  if(!isoStr) return '';
+  const parts = isoStr.split('-');
+  if(parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  return isoStr;
+}
 
-  for(let i=0; i<c.items.length; i++){
+/* Generate technical flange diagram matching page 8 of the reference Word document */
+function renderFlangeDiagramDataUrl(){
+  return new Promise((resolve)=>{
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="340" viewBox="0 0 240 340">
+      <rect width="240" height="340" fill="#ffffff"/>
+      <path d="M 74 30 A 30 38 0 0 0 74 150 L 82 150 A 30 38 0 0 1 82 30 Z" fill="#ffffff" stroke="#000000" stroke-width="1.6"/>
+      <rect x="52" y="30" width="60" height="120" rx="30" ry="38" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+      <circle cx="88" cy="52" r="5" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+      <circle cx="67" cy="70" r="5" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+      <circle cx="67" cy="126" r="5" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+      <circle cx="88" cy="126" r="5" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+      <path d="M 86 64 Q 152 64 152 126 L 152 292" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 80 108 Q 112 108 112 134 L 112 292" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 82 61 A 16 25 0 0 1 94 110" fill="none" stroke="#000000" stroke-width="1.3"/>
+      <path d="M 112 292 Q 122 306 132 292 Q 142 278 152 292 Q 142 302 132 292" fill="none" stroke="#000000" stroke-width="1.6"/>
+    </svg>`;
+    const blob = new Blob([svgStr], {type: 'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 240; c.height = 340;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 240, 340);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve('');
+    };
+    img.src = url;
+  });
+}
+
+/* Export a single consolidated Word (.doc) MHTML file with embedded photos matching reference format */
+document.getElementById('exportDocxBtn').addEventListener('click', async ()=>{
+  const c = getCase(currentCaseId);
+  if(!c) return;
+
+  const titleText = document.getElementById('reportTitle').value.trim() || 'Suggestions on Home Modification for';
+  const subtitleText = (document.getElementById('reportSubtitle').value.trim() || c.address || '').replace(/\.+$/, '') + '.';
+  const visitDateFormatted = formatReportDate(document.getElementById('exportVisitDate').value || c.visitDate);
+  const materialsText = document.getElementById('materialsText').value.trim() || 'Stainless steel or handrail with non-slip coating';
+  const railDiameter = document.getElementById('railDiameter').value.trim() || '1.5” / 1.25” (preferable)';
+
+  const embeddedParts = [];
+  let bodySectionsHtml = '';
+
+  for(let i = 0; i < c.items.length; i++){
     const it = c.items[i];
-    htmlContent += `<table style="width: 100%; border-collapse: collapse; border: 1px solid transparent; page-break-inside: avoid; margin-bottom: 30px;">`;
-    
-    htmlContent += `<tr><td style="padding: 10px; border: 1px solid transparent; font-size: 14px;">
-      <h3 style="color: #3b6d53; font-size: 16pt; margin: 0 0 10px 0;">Diagram ${i+1}</h3>
-      <p style="font-size: 14pt; margin: 0;">${escapeHtml(it.description)}</p>
-    </td></tr>`;
-    
+    const isFirst = (i === 0);
+    const pageBreakStyle = isFirst ? '' : 'page-break-before: always; mso-break-type: section-break;';
+
+    let diagramHtml = `<div style="${pageBreakStyle}">`;
+    if(isFirst){
+      diagramHtml += `
+        <p class="ReportTitle"><u><b>${escapeHtml(titleText)}</b></u></p>
+        <p class="ReportSubtitle">${escapeHtml(subtitleText)}</p>
+        <p class="ReportScale">(not to scale)</p>
+        <p class="VisitDate"><u><b>Date of Home Visit: ${escapeHtml(visitDateFormatted)}</b></u></p>
+      `;
+    }
+
+    diagramHtml += `<p class="DiagramCaption"><b>Diagram ${i + 1})</b> ${escapeHtml(it.description || '')}</p>`;
+
     if(it.photo){
       const dataUrl = await renderComposite(it, false);
-      let imgH = 420;
-      let imgW = 560;
-      await new Promise(res => {
-         const img = new Image();
-         img.onload = () => { 
-           imgH = (img.naturalHeight / img.naturalWidth) * imgW; 
-           res(); 
-         };
-         img.src = dataUrl;
-      });
+      if(dataUrl){
+        const base64Data = dataUrl.split(',')[1];
+        const contentLocation = `file:///C:/ych_report/diagram_${i + 1}.png`;
+        embeddedParts.push({
+          contentLocation,
+          contentType: 'image/png',
+          base64: base64Data
+        });
 
-      htmlContent += `<tr><td style="padding: 10px; border: 1px solid transparent; text-align: center; vertical-align: middle;">
-        <img src="${dataUrl}" width="${imgW}" height="${imgH}" style="width: ${imgW}px; height: ${imgH}px; display: block; margin: 0 auto; border: 1px solid #b8c9be; border-radius: 8px;" />
-      </td></tr>`;
+        let imgW = 430;
+        let imgH = 540;
+        await new Promise(res => {
+          const probe = new Image();
+          probe.onload = () => {
+            const maxW = 450;
+            const maxH = 540;
+            const ratio = Math.min(maxW / probe.naturalWidth, maxH / probe.naturalHeight);
+            imgW = Math.round(probe.naturalWidth * ratio);
+            imgH = Math.round(probe.naturalHeight * ratio);
+            res();
+          };
+          probe.onerror = () => res();
+          probe.src = dataUrl;
+        });
+
+        diagramHtml += `
+          <p class="PhotoWrap">
+            <img src="${contentLocation}" width="${imgW}" height="${imgH}" style="width:${imgW}px; height:${imgH}px;" />
+          </p>
+        `;
+      }
     }
-    htmlContent += `</table>`;
-  }
-  htmlContent += `</body></html>`;
 
-  const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword' });
+    diagramHtml += `</div>`;
+    bodySectionsHtml += diagramHtml;
+  }
+
+  const flangeDataUrl = await renderFlangeDiagramDataUrl();
+  let flangeImgHtml = '';
+  if(flangeDataUrl){
+    const flangeBase64 = flangeDataUrl.split(',')[1];
+    const flangeLoc = 'file:///C:/ych_report/flange_detail.png';
+    embeddedParts.push({
+      contentLocation: flangeLoc,
+      contentType: 'image/png',
+      base64: flangeBase64
+    });
+    flangeImgHtml = `
+      <p class="FlangeImgWrap">
+        <img src="${flangeLoc}" width="210" height="298" style="width:210px; height:298px;" />
+      </p>
+    `;
+  }
+
+  const finalPageBreak = c.items.length > 0 ? 'page-break-before: always;' : '';
+  const specsPageHtml = `
+    <div style="${finalPageBreak}">
+      ${c.items.length === 0 ? `
+        <p class="ReportTitle"><u><b>${escapeHtml(titleText)}</b></u></p>
+        <p class="ReportSubtitle">${escapeHtml(subtitleText)}</p>
+        <p class="ReportScale">(not to scale)</p>
+        <p class="VisitDate"><u><b>Date of Home Visit: ${escapeHtml(visitDateFormatted)}</b></u></p>
+        <br/>
+      ` : ''}
+      <p class="SpecHeader"><u><b>Details of Flange &amp; Materials to be Used</b></u></p>
+      <table class="SpecTable" border="0" cellspacing="0" cellpadding="0">
+        <tr>
+          <td class="SpecLabel">Materials to be used:</td>
+          <td class="SpecVal">${escapeHtml(materialsText)}</td>
+        </tr>
+        <tr>
+          <td class="SpecLabel">Diameter of the rail:</td>
+          <td class="SpecVal">${escapeHtml(railDiameter)}</td>
+        </tr>
+        <tr>
+          <td class="SpecLabel">Details of the flange:</td>
+          <td class="SpecVal">Please refer to the diagram below</td>
+        </tr>
+      </table>
+      ${flangeImgHtml}
+    </div>
+  `;
+
+  const mainHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(titleText)}</title>
+<!--[if gte mso 9]>
+<xml>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page Section1 {
+    size: 595.3pt 841.9pt;
+    margin: 54pt 54pt 54pt 54pt;
+    mso-footer: f1;
+  }
+  div.Section1 { page: Section1; }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 14pt;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+  }
+  p.ReportTitle {
+    text-align: center;
+    font-size: 15pt;
+    margin: 0 0 2pt 0;
+    line-height: 1.3;
+  }
+  p.ReportSubtitle {
+    text-align: center;
+    font-size: 14.5pt;
+    margin: 0 0 2pt 0;
+    line-height: 1.3;
+  }
+  p.ReportScale {
+    text-align: center;
+    font-size: 14pt;
+    margin: 0 0 12pt 0;
+    line-height: 1.3;
+  }
+  p.VisitDate {
+    text-align: left;
+    font-size: 14pt;
+    margin: 0 0 18pt 0;
+    line-height: 1.35;
+  }
+  p.DiagramCaption {
+    text-align: left;
+    font-size: 14pt;
+    margin: 0 0 16pt 0;
+    line-height: 1.4;
+  }
+  p.PhotoWrap {
+    text-align: center;
+    margin: 8pt 0 0 0;
+  }
+  p.SpecHeader {
+    text-align: center;
+    font-size: 15pt;
+    margin: 0 0 26pt 0;
+  }
+  table.SpecTable {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24pt;
+  }
+  td.SpecLabel {
+    width: 185pt;
+    vertical-align: top;
+    font-size: 14pt;
+    padding: 0 8pt 20pt 0;
+    font-family: "Times New Roman", Times, serif;
+  }
+  td.SpecVal {
+    vertical-align: top;
+    font-size: 14pt;
+    padding: 0 0 20pt 0;
+    font-family: "Times New Roman", Times, serif;
+  }
+  p.FlangeImgWrap {
+    text-align: center;
+    margin: 24pt 0 0 0;
+  }
+  p.MsoFooter {
+    text-align: center;
+    font-size: 11pt;
+    font-family: "Times New Roman", Times, serif;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<div class="Section1">
+  ${bodySectionsHtml}
+  ${specsPageHtml}
+</div>
+<div style="mso-element:footer" id="f1">
+  <p class="MsoFooter"><span style="mso-field-code:'PAGE'"></span>/<span style="mso-field-code:'NUMPAGES'"></span></p>
+</div>
+</body>
+</html>`;
+
+  const boundary = "----=_NextPart_YCH_" + uid() + "_" + Date.now();
+  let mhtml = "";
+  mhtml += "MIME-Version: 1.0\r\n";
+  mhtml += `Content-Type: multipart/related; boundary="${boundary}"\r\n\r\n`;
+
+  mhtml += `--${boundary}\r\n`;
+  mhtml += "Content-Type: text/html; charset=\"utf-8\"\r\n";
+  mhtml += "Content-Transfer-Encoding: 8bit\r\n";
+  mhtml += "Content-Location: file:///C:/ych_report/report.htm\r\n\r\n";
+  mhtml += mainHtml + "\r\n\r\n";
+
+  for(const part of embeddedParts){
+    const wrappedBase64 = part.base64.replace(/.{1,76}/g, "$&\r\n");
+    mhtml += `--${boundary}\r\n`;
+    mhtml += `Content-Type: ${part.contentType}\r\n`;
+    mhtml += "Content-Transfer-Encoding: base64\r\n";
+    mhtml += `Content-Location: ${part.contentLocation}\r\n\r\n`;
+    mhtml += wrappedBase64 + "\r\n";
+  }
+
+  mhtml += `--${boundary}--\r\n`;
+
+  const blob = new Blob([mhtml], { type: 'application/msword;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; 
-  a.download = `${c.address || 'YCH_HomeMod'}_Report.doc`;
+  const safeName = (c.address || 'YCH_HomeMod').replace(/[\\/:*?"<>|]/g, '_');
+  a.href = url;
+  a.download = `${safeName}_Report.doc`;
+  document.body.appendChild(a);
   a.click();
-  toast('Word document exported successfully (.doc) compatible with MS Word!');
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast('Consolidated Word file (.doc) exported with embedded photos!');
 });
 
 renderCaseList();
