@@ -64,7 +64,11 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 .editor-wrap{padding:12px 12px 0;}
 .toolrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
 #photoStage{position:relative;width:100%;aspect-ratio:4/3;background:#e2eae5 repeating-linear-gradient(45deg,#dbe5e0,#dbe5e0 10px,#e2eae5 10px,#e2eae5 20px);border-radius:12px;overflow:hidden;border:1px solid var(--line);touch-action:none;}
-#photoStage img#stagePhoto{width:100%;height:100%;object-fit:contain;display:block;position:absolute;top:0;left:0;}
+#photoStage img#stagePhoto{width:100%;height:100%;object-fit:fill;display:block;position:absolute;top:0;left:0;}
+#stageDepthOverlay{width:100%;height:100%;object-fit:fill;display:none;position:absolute;top:0;left:0;z-index:4;opacity:0.78;pointer-events:none;}
+#stageDepthLegend{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;display:none;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:rgba(22,30,26,0.84);color:#e2eae5;font-size:11px;font-family:var(--mono);pointer-events:none;}
+#stageDepthStatus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;display:none;padding:8px 12px;border-radius:10px;background:rgba(22,30,26,0.88);color:#ffffff;font-size:12px;font-weight:600;text-align:center;max-width:86%;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);}
+.depth-grad-bar{width:64px;height:7px;border-radius:999px;background:linear-gradient(90deg,#ffe63b,#ff6b2b,#c82878,#4a2a9c,#141d66);flex:none;}
 .stage-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:13px;text-align:center;padding:20px;pointer-events:none;}
 #toolLayer{position:absolute;inset:0;pointer-events:none;z-index:10;}
 .tool-el{position:absolute;transform-origin:center center;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
@@ -199,6 +203,14 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
       <div id="photoStage">
         <div class="stage-hint" id="stageHint">No photo yet — take one or import from your album (Supports up to 10MB)</div>
         <img id="stagePhoto" style="display:none;">
+        <canvas id="stageDepthOverlay"></canvas>
+        <div id="stageDepthLegend">
+          <span>Near</span>
+          <span class="depth-grad-bar"></span>
+          <span>Far</span>
+          <span id="stageDepthInfo" style="margin-left:auto;text-align:right;"></span>
+        </div>
+        <div id="stageDepthStatus"></div>
         <svg id="dimSvg"></svg>
         <div id="toolLayer"></div>
       </div>
@@ -209,6 +221,7 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
         <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none">
         <button class="btn btn-ghost btn-sm" id="addToolBtn">+ Add tool</button>
         <button class="btn btn-outline btn-sm" id="dimModeBtn" style="border-style:dashed;">📏 Tap photo for Dim</button>
+        <button class="btn btn-outline btn-sm" id="stageDepthBtn">👁 Depth Map</button>
       </div>
     </div>
 
@@ -422,7 +435,7 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 
     <div style="display:flex;gap:8px;margin-top:14px;">
       <button type="button" class="btn btn-outline" data-close="calibrateModal" style="flex:1;">Cancel</button>
-      <button type="button" class="btn btn-ghost btn-sm" id="toggleDepthPreviewBtn" style="display:none;">👁 Depth Map</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="toggleDepthPreviewBtn">👁 Depth Map</button>
       <button type="button" class="btn btn-primary" id="applyCalibrateBtn" style="flex:1.5;">Apply H+V Calibration</button>
     </div>
   </div>
@@ -458,11 +471,12 @@ const DEPTH_API_CONFIG = {
 
 const ON_DEVICE_DA3_MODEL = "en970/depth-anything-v3-small-onnx";
 const ON_DEVICE_DA3_FALLBACK = "onnx-community/depth-anything-v3-small";
+const ON_DEVICE_DA2_FALLBACK = "onnx-community/depth-anything-v2-small";
 const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4";
 
 // In-memory cache for depth maps (per photo, avoids storage quota limits)
 const depthMapCache = new Map();
-let localDepthPipelinePromise = null;
+let localDepthEnginePromise = null;
 let activeLocalBackendLabel = "Depth Anything V3 Small";
 
 function getPhotoCacheKey(it){
@@ -577,77 +591,74 @@ function resizeDataUrlToDataUrl(dataUrl, maxDim = 512, quality = 0.88){
   });
 }
 
-async function optimizeImportedPhoto(file, maxDim = 1600, quality = 0.85){
-  let focal35mm = null;
-  try{
-    const buf = await file.slice(0, 262144).arrayBuffer();
-    focal35mm = extractExifFocal35mm(buf);
-  }catch(e){}
-
+/* Preprocess photo directly into an ImageNet-normalized NCHW Float32Array with BOTH W & H snapped to exact multiples of 14 (required by Depth Anything V3 ViT patch grid) */
+function preprocessPhotoForDepthModel(dataUrl, maxSide = 336){
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Failed to read file'));
-    reader.onload = () => {
-      const rawDataUrl = reader.result;
-      const img = new Image();
-      img.onload = () => {
-        let w = img.naturalWidth, h = img.naturalHeight;
-        if(!w || !h){ reject(new Error('Unsupported image format')); return; }
-        if(Math.max(w, h) > maxDim){
-          const ratio = maxDim / Math.max(w, h);
-          w = Math.round(w * ratio);
-          h = Math.round(h * ratio);
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        try {
-          resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), focal35mm });
-        } catch(err){
-          resolve({ dataUrl: rawDataUrl, focal35mm });
-        }
-      };
-      img.onerror = () => reject(new Error('Unsupported image format (e.g. HEIC on this browser). Please convert to JPEG/PNG.'));
-      img.src = rawDataUrl;
+    const img = new Image();
+    img.onload = () => {
+      const natW = img.naturalWidth || 1;
+      const natH = img.naturalHeight || 1;
+      const scale = Math.min(1, maxSide / Math.max(natW, natH));
+      // Snap BOTH width and height to exact multiples of 14 (minimum 140px)
+      const w = Math.max(140, Math.round((natW * scale) / 14) * 14);
+      const h = Math.max(140, Math.round((natH * scale) / 14) * 14);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, w, h);
+      const rgba = ctx.getImageData(0, 0, w, h).data;
+
+      const plane = w * h;
+      const floatData = new Float32Array(3 * plane);
+      // ImageNet mean/std folded into scale + bias for fast mobile preprocessing
+      const mR = 0.485, mG = 0.456, mB = 0.406;
+      const iR = 1.0 / (255.0 * 0.229);
+      const iG = 1.0 / (255.0 * 0.224);
+      const iB = 1.0 / (255.0 * 0.225);
+      const bR = -mR / 0.229;
+      const bG = -mG / 0.224;
+      const bB = -mB / 0.225;
+
+      for(let i = 0, p = 0; i < plane; i++, p += 4){
+        floatData[i] = rgba[p] * iR + bR;
+        floatData[plane + i] = rgba[p + 1] * iG + bG;
+        floatData[2 * plane + i] = rgba[p + 2] * iB + bB;
+      }
+      resolve({ floatData, width: w, height: h, natW, natH });
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => reject(new Error('Could not decode photo for depth analysis'));
+    img.src = dataUrl;
   });
 }
-
-async function decodeGzipUint16(base64Gzip){
-  const binary = Uint8Array.from(atob(base64Gzip), c => c.charCodeAt(0));
-  if(typeof DecompressionStream === 'undefined'){
-    throw new Error('Browser does not support DecompressionStream');
-  }
-  const ds = new DecompressionStream('gzip');
-  const stream = new Blob([binary]).stream().pipeThrough(ds);
-  const buffer = await new Response(stream).arrayBuffer();
-  return new Uint16Array(buffer);
-}
-
-/* ---- Load On-Device Depth Anything V3 Small (Transformers.js v4) ---- */
-async function getLocalDepthPipeline(onProgress){
-  if(!localDepthPipelinePromise){
-    localDepthPipelinePromise = (async () => {
+/* ---- Load On-Device Depth Anything V3 Small directly via AutoModel (no preprocessor_config.json required) ---- */
+async function getLocalDepthEngine(onProgress){
+  if(!localDepthEnginePromise){
+    localDepthEnginePromise = (async () => {
       if(onProgress) onProgress(5, 'Initializing Depth Anything V3 engine...');
       const tf = await import(TRANSFORMERS_CDN);
       if(tf.env){
         tf.env.allowLocalModels = false;
         tf.env.useBrowserCache = true;
+        if('useWasmCache' in tf.env) tf.env.useWasmCache = true;
       }
 
-      const makeProgressCb = (sizeHint) => (info) => {
+      const Loader = tf.AutoModelForDepthEstimation || tf.AutoModel;
+      if(!Loader || !tf.Tensor){
+        throw new Error('Transformers.js AutoModel/Tensor unavailable');
+      }
+
+      const makeProgressCb = (label, sizeHint) => (info) => {
         if(!onProgress || !info) return;
-        if(info.status === 'progress' && typeof info.progress === 'number'){
+        if((info.status === 'progress_total' || info.status === 'progress') && typeof info.progress === 'number'){
           const pct = Math.max(8, Math.min(92, Math.round(info.progress)));
-          onProgress(pct, `Downloading Depth Anything V3 (${sizeHint}, cached offline): ${pct}%`);
+          onProgress(pct, `Downloading ${label} (${sizeHint}): ${pct}%`);
         } else if(info.status === 'ready'){
-          onProgress(95, 'Depth Anything V3 ready — analyzing room geometry...');
+          onProgress(95, `${label} ready — analyzing depth...`);
         }
       };
 
-      // Prefer WebGPU fp16 (~53 MB) on modern mobile phones; automatically fall back to 8-bit WASM (~29 MB)
       let hasWebGPU = false;
       try{
         if(typeof navigator !== 'undefined' && navigator.gpu){
@@ -656,64 +667,145 @@ async function getLocalDepthPipeline(onProgress){
         }
       }catch(e){}
 
+      // Build ordered candidate list: DA3 WebGPU fp16 -> DA3 WASM 8-bit -> DA3 official FP32 -> DA2 Small fallback
+      const candidates = [];
       if(hasWebGPU){
+        candidates.push({
+          modelId: ON_DEVICE_DA3_MODEL,
+          opts: { device: 'webgpu', dtype: 'fp16' },
+          label: 'Depth Anything V3 Small (WebGPU)',
+          sizeHint: '~53 MB',
+          isDA3: true,
+          isInverseDepth: false,
+          maxSide: 392
+        });
+      }
+      candidates.push(
+        {
+          modelId: ON_DEVICE_DA3_MODEL,
+          opts: { device: 'wasm', dtype: 'q8' },
+          label: 'Depth Anything V3 Small (WASM 8-bit)',
+          sizeHint: '~29 MB',
+          isDA3: true,
+          isInverseDepth: false,
+          maxSide: 336
+        },
+        {
+          modelId: ON_DEVICE_DA3_MODEL,
+          opts: { device: 'wasm' },
+          label: 'Depth Anything V3 Small (WASM)',
+          sizeHint: '~29 MB',
+          isDA3: true,
+          isInverseDepth: false,
+          maxSide: 336
+        },
+        {
+          modelId: ON_DEVICE_DA3_FALLBACK,
+          opts: { device: hasWebGPU ? 'webgpu' : 'wasm', dtype: 'fp32', use_external_data_format: true },
+          label: 'Depth Anything V3 Small (FP32)',
+          sizeHint: '~105 MB',
+          isDA3: true,
+          isInverseDepth: false,
+          maxSide: hasWebGPU ? 392 : 308
+        },
+        {
+          modelId: ON_DEVICE_DA2_FALLBACK,
+          opts: { device: hasWebGPU ? 'webgpu' : 'wasm', dtype: hasWebGPU ? 'fp16' : 'q8' },
+          label: 'Depth Anything V2 Small (Fallback)',
+          sizeHint: hasWebGPU ? '~50 MB' : '~27 MB',
+          isDA3: false,
+          isInverseDepth: true,
+          maxSide: 336
+        }
+      );
+
+      let lastErr = null;
+      for(const cand of candidates){
         try{
-          activeLocalBackendLabel = "Depth Anything V3 Small (WebGPU)";
-          return await tf.pipeline('depth-estimation', ON_DEVICE_DA3_MODEL, {
-            device: 'webgpu',
-            dtype: 'fp16',
-            progress_callback: makeProgressCb('~53 MB')
+          const opts = Object.assign({}, cand.opts, {
+            progress_callback: makeProgressCb(cand.label, cand.sizeHint)
           });
-        }catch(gpuErr){
-          console.warn('WebGPU DA3 fp16 init failed, trying quantized WASM:', gpuErr);
+          const model = await Loader.from_pretrained(cand.modelId, opts);
+          activeLocalBackendLabel = cand.label;
+
+          // Inspect ONNX session input name & expected rank (DA3 uses 5D [1,1,3,H,W], DA2 uses 4D [1,3,H,W])
+          const session = model && model.sessions && (model.sessions.model || Object.values(model.sessions)[0]);
+          const inputName = (session && session.inputNames && session.inputNames[0]) || 'pixel_values';
+          let expectedRank = cand.isDA3 ? 5 : 4;
+          if(session && session.inputMetadata){
+            const meta = Array.isArray(session.inputMetadata) ? session.inputMetadata[0] : session.inputMetadata[inputName];
+            if(meta && Array.isArray(meta.shape) && (meta.shape.length === 4 || meta.shape.length === 5)){
+              expectedRank = meta.shape.length;
+            }
+          }
+
+          return {
+            tf,
+            model,
+            inputName,
+            expectedRank,
+            isDA3: cand.isDA3,
+            isInverseDepth: cand.isInverseDepth,
+            maxSide: cand.maxSide,
+            label: cand.label
+          };
+        }catch(err){
+          lastErr = err;
+          console.warn(`Depth model candidate failed (${cand.label}):`, err);
         }
       }
-
-      try{
-        activeLocalBackendLabel = "Depth Anything V3 Small (WASM 8-bit)";
-        return await tf.pipeline('depth-estimation', ON_DEVICE_DA3_MODEL, {
-          device: 'wasm',
-          progress_callback: makeProgressCb('~29 MB')
-        });
-      }catch(quantErr){
-        console.warn('Quantized DA3 init failed, falling back to official onnx-community DA3-Small:', quantErr);
-      }
-
-      activeLocalBackendLabel = "Depth Anything V3 Small (FP32)";
-      return await tf.pipeline('depth-estimation', ON_DEVICE_DA3_FALLBACK, {
-        device: hasWebGPU ? 'webgpu' : 'wasm',
-        dtype: 'fp32',
-        progress_callback: makeProgressCb('~105 MB')
-      });
+      throw lastErr || new Error('Failed to load on-device depth model');
     })().catch(err => {
-      localDepthPipelinePromise = null;
+      localDepthEnginePromise = null;
       throw err;
     });
   }
-  return localDepthPipelinePromise;
+  return localDepthEnginePromise;
 }
 
 /* ---- De-canonicalize Depth Anything V3 Output using Phone EXIF 35mm Focal Length ---- */
-function buildMetricDepthFromDA3(rawDepthArr, width, height, focal35mm){
+function buildMetricDepthFromOutput(rawDepthArr, width, height, focal35mm, isInverseDepth, backendLabel){
   const n = width * height;
   // Automatically use phone camera EXIF 35mm focal length; fallback to 26mm standard mobile lens if EXIF is missing
   const hasExifFocal = !!(focal35mm && focal35mm >= 12 && focal35mm <= 200);
   const f35 = hasExifFocal ? focal35mm : 26;
   const focalPx = (f35 / 36.0) * Math.max(width, height);
 
-  // Depth Anything V3 canonical depth -> metric depth de-canonicalization:
-  //   Z_metric = Z_da3 * (focal_px / 300)
-  // De-canonicalizes canonical camera depth (f_canon = 300px) to your phone's actual lens focal length.
-  const focalScale = focalPx / 300.0;
-
   const depthMeters = new Float32Array(n);
   let minD = Infinity, maxD = -Infinity;
-  for(let i = 0; i < n; i++){
-    const raw = rawDepthArr[i];
-    const z = Number.isFinite(raw) ? clamp(raw * focalScale, 0.15, 25.0) : 2.0;
-    depthMeters[i] = z;
-    if(z < minD) minD = z;
-    if(z > maxD) maxD = z;
+
+  if(isInverseDepth){
+    // Fallback for Depth Anything V2 inverse relative depth (larger raw value = nearer)
+    let rawMin = Infinity, rawMax = -Infinity;
+    for(let i = 0; i < n; i++){
+      const v = rawDepthArr[i];
+      if(Number.isFinite(v)){
+        if(v < rawMin) rawMin = v;
+        if(v > rawMax) rawMax = v;
+      }
+    }
+    const span = Math.max(rawMax - rawMin, 1e-6);
+    for(let i = 0; i < n; i++){
+      const v = Number.isFinite(rawDepthArr[i]) ? rawDepthArr[i] : rawMin;
+      const normInv = clamp((v - rawMin) / span, 0, 1);
+      // Map normalized inverse depth to realistic indoor range (~0.45m near to ~6.0m far)
+      const z = 1.0 / (0.1667 + normInv * 2.05);
+      depthMeters[i] = z;
+      if(z < minD) minD = z;
+      if(z > maxD) maxD = z;
+    }
+  } else {
+    // Depth Anything V3 canonical depth -> metric depth de-canonicalization:
+    //   Z_metric = Z_da3 * (focal_px / 300)
+    // De-canonicalizes canonical camera depth (f_canon = 300px) to your phone's actual lens focal length.
+    const focalScale = focalPx / 300.0;
+    for(let i = 0; i < n; i++){
+      const raw = rawDepthArr[i];
+      const z = (Number.isFinite(raw) && raw > 0) ? clamp(raw * focalScale, 0.15, 25.0) : 2.0;
+      depthMeters[i] = z;
+      if(z < minD) minD = z;
+      if(z > maxD) maxD = z;
+    }
   }
 
   return {
@@ -725,28 +817,62 @@ function buildMetricDepthFromDA3(rawDepthArr, width, height, focal35mm){
     hasExifFocal,
     min_depth: minD,
     max_depth: maxD,
-    source: `${activeLocalBackendLabel} · ${Math.round(f35)}mm${hasExifFocal ? ' EXIF' : ''}`
+    source: `${backendLabel || activeLocalBackendLabel} · ${Math.round(f35)}mm${hasExifFocal ? ' EXIF' : ''}`
   };
 }
 
 async function runOnDeviceDepthEstimation(it, onProgress){
-  const pipe = await getLocalDepthPipeline(onProgress);
-  if(onProgress) onProgress(96, 'Estimating room 3D depth (Depth Anything V3)...');
-  // 504px is an exact multiple of 14 (Depth Anything V3 ViT patch size)
-  const resized = await resizeDataUrlToDataUrl(it.photo, 504, 0.88);
-  const rawOut = await pipe(resized.dataUrl);
-  const output = Array.isArray(rawOut) ? rawOut[0] : rawOut;
+  const engine = await getLocalDepthEngine(onProgress);
+  if(onProgress) onProgress(96, 'Estimating room 3D depth...');
 
-  const pred = output && output.predicted_depth;
-  if(!pred || !pred.data || !pred.dims){
-    throw new Error('Unexpected Depth Anything V3 tensor output');
+  const prep = await preprocessPhotoForDepthModel(it.photo, engine.maxSide);
+  const dims = engine.expectedRank === 5
+    ? [1, 1, 3, prep.height, prep.width]
+    : [1, 3, prep.height, prep.width];
+
+  let outputs;
+  try{
+    const inputTensor = new engine.tf.Tensor('float32', prep.floatData, dims);
+    outputs = await engine.model({ [engine.inputName]: inputTensor });
+  }catch(runErr){
+    // If ONNX session expected alternate tensor rank (4D vs 5D), retry cleanly with alternate rank
+    const altDims = dims.length === 5
+      ? [1, 3, prep.height, prep.width]
+      : [1, 1, 3, prep.height, prep.width];
+    const altTensor = new engine.tf.Tensor('float32', prep.floatData, altDims);
+    outputs = await engine.model({ [engine.inputName]: altTensor });
+    engine.expectedRank = altDims.length;
   }
-  const dims = pred.dims;
-  const h = dims[dims.length - 2];
-  const w = dims[dims.length - 1];
-  const parsed = buildMetricDepthFromDA3(pred.data, w, h, it.focal35mm);
-  if(onProgress) onProgress(100, 'Depth Anything V3 depth map ready!');
+
+  const pred = (outputs && (outputs.predicted_depth || outputs.depth)) ||
+    (outputs && Object.values(outputs).find(v => v && v.data && v.dims));
+  if(!pred || !pred.data || !pred.dims){
+    throw new Error('Unexpected depth model tensor output');
+  }
+  const outDims = pred.dims;
+  const h = outDims[outDims.length - 2];
+  const w = outDims[outDims.length - 1];
+  const parsed = buildMetricDepthFromOutput(
+    pred.data,
+    w,
+    h,
+    it.focal35mm,
+    engine.isInverseDepth,
+    engine.label
+  );
+  if(onProgress) onProgress(100, 'Depth map ready!');
   return parsed;
+}
+
+async function decodeGzipUint16(base64Gzip){
+  const binary = Uint8Array.from(atob(base64Gzip), c => c.charCodeAt(0));
+  if(typeof DecompressionStream === 'undefined'){
+    throw new Error('Browser does not support gzip decompression');
+  }
+  const ds = new DecompressionStream('gzip');
+  const stream = new Blob([binary]).stream().pipeThrough(ds);
+  const buffer = await new Response(stream).arrayBuffer();
+  return new Uint16Array(buffer);
 }
 
 async function runCloudDepthPro(it, onProgress){
@@ -854,88 +980,351 @@ function getLine3DDeltaInches(d, depthData){
 }
 
 /* Compute calibrated 3D Euclidean distance using Horizontal (kH), Vertical (kV), and Depth (kZ) factors */
-function measureLine3DInches(d, depthData, scaleH = 1.0, scaleV = null){
-  const v = getLine3DDeltaInches(d, depthData);
-  const kH = scaleH || 1.0;
-  const kV = (scaleV !== null && scaleV !== undefined) ? scaleV : kH;
-  const kZ = Math.sqrt(Math.max(kH * kV, 1e-6));
-  return Math.hypot(v.dx * kH, v.dy * kV, v.dz * kZ);
+function measureLine3DInches(d, depthData, scaleH = 1.0, scaleV = 1.0){
+  const { dx, dy, dz } = getLine3DDeltaInches(d, depthData);
+  const kH = (scaleH > 0 && Number.isFinite(scaleH)) ? scaleH : 1.0;
+  const kV = (scaleV > 0 && Number.isFinite(scaleV)) ? scaleV : 1.0;
+  const kZ = Math.sqrt(kH * kV);
+  return Math.hypot(dx * kH, dy * kV, dz * kZ);
 }
 
-/* Solve exact dual-axis (Horizontal + Vertical) 3D calibration factors from plotted H and V lines */
-function solveDualAxis3DScales(calHLine, calVLine, depthData){
-  const hasH = !!(calHLine && calHLine.realLengthInches > 0);
-  const hasV = !!(calVLine && calVLine.realLengthInches > 0);
-
+/* Solve Horizontal (kH) & Vertical (kV) 3D calibration factors from plotted H/V reference lines */
+function solveDualAxis3DScales(calH, calV, depthData){
+  const hasH = !!(calH && calH.realLengthInches > 0);
+  const hasV = !!(calV && calV.realLengthInches > 0);
   if(!hasH && !hasV){
     return { scaleH: 1.0, scaleV: 1.0, calibrated: false, mode: 'none' };
   }
 
-  if(hasH && !hasV){
-    const rawH = measureLine3DInches(calHLine, depthData, 1.0, 1.0);
-    const k = rawH > 1e-4 ? clamp(calHLine.realLengthInches / rawH, 0.05, 50) : 1.0;
-    return { scaleH: k, scaleV: k, calibrated: true, mode: 'H' };
+  const rawH = hasH ? measureLine3DInches(calH, depthData, 1.0, 1.0) : 0;
+  const rawV = hasV ? measureLine3DInches(calV, depthData, 1.0, 1.0) : 0;
+
+  if(hasH && hasV && rawH > 1e-4 && rawV > 1e-4){
+    let sH = clamp(calH.realLengthInches / rawH, 0.05, 25.0);
+    let sV = clamp(calV.realLengthInches / rawV, 0.05, 25.0);
+    for(let iter = 0; iter < 14; iter++){
+      const estH = measureLine3DInches(calH, depthData, sH, sV);
+      if(estH > 1e-6){
+        sH = clamp(sH * Math.pow(calH.realLengthInches / estH, 0.7), 0.05, 25.0);
+      }
+      const estV = measureLine3DInches(calV, depthData, sH, sV);
+      if(estV > 1e-6){
+        sV = clamp(sV * Math.pow(calV.realLengthInches / estV, 0.7), 0.05, 25.0);
+      }
+    }
+    return { scaleH: sH, scaleV: sV, calibrated: true, mode: 'dual' };
   }
 
-  if(!hasH && hasV){
-    const rawV = measureLine3DInches(calVLine, depthData, 1.0, 1.0);
-    const k = rawV > 1e-4 ? clamp(calVLine.realLengthInches / rawV, 0.05, 50) : 1.0;
-    return { scaleH: k, scaleV: k, calibrated: true, mode: 'V' };
+  if(hasH && rawH > 1e-4){
+    const s = clamp(calH.realLengthInches / rawH, 0.05, 25.0);
+    return { scaleH: s, scaleV: s, calibrated: true, mode: 'H' };
   }
 
-  // Both Horizontal & Vertical lines plotted: iteratively solve anisotropic (kH, kV, kZ)
-  const vH = getLine3DDeltaInches(calHLine, depthData);
-  const vV = getLine3DDeltaInches(calVLine, depthData);
-  const rawH = Math.hypot(vH.dx, vH.dy, vH.dz);
-  const rawV = Math.hypot(vV.dx, vV.dy, vV.dz);
-
-  let kH = rawH > 1e-4 ? calHLine.realLengthInches / rawH : 1.0;
-  let kV = rawV > 1e-4 ? calVLine.realLengthInches / rawV : 1.0;
-
-  for(let iter = 0; iter < 10; iter++){
-    const kZ = Math.sqrt(Math.max(kH * kV, 1e-6));
-    const predH = Math.hypot(kH * vH.dx, kV * vH.dy, kZ * vH.dz);
-    const predV = Math.hypot(kH * vV.dx, kV * vV.dy, kZ * vV.dz);
-    if(predH > 1e-5) kH *= (calHLine.realLengthInches / predH);
-    if(predV > 1e-5) kV *= (calVLine.realLengthInches / predV);
-    kH = clamp(kH, 0.05, 50);
-    kV = clamp(kV, 0.05, 50);
+  if(hasV && rawV > 1e-4){
+    const s = clamp(calV.realLengthInches / rawV, 0.05, 25.0);
+    return { scaleH: s, scaleV: s, calibrated: true, mode: 'V' };
   }
 
-  return { scaleH: kH, scaleV: kV, calibrated: true, mode: 'HV' };
+  return { scaleH: 1.0, scaleV: 1.0, calibrated: false, mode: 'none' };
 }
 
-/* Render color-coded Metric3D depth preview heatmap with H & V calibration lines overlaid */
-function renderDepthPreview(depthData, it){
-  const canvas = document.getElementById('depthPreviewCanvas');
-  const box = document.getElementById('depthPreviewBox');
-  const badge = document.getElementById('depthModelBadge');
-  if(!canvas || !depthData) return;
+function getCalLine(it, axis){
+  if(!it || !it.dimensionLines) return null;
+  return it.dimensionLines.find(ln => ln.calAxis === axis) || null;
+}
 
+function getItem3DScales(it){
+  const fallback = (it && it.depthScaleFactor > 0) ? it.depthScaleFactor : 1.0;
+  return {
+    kH: (it && it.depthScaleH > 0) ? it.depthScaleH : fallback,
+    kV: (it && it.depthScaleV > 0) ? it.depthScaleV : fallback
+  };
+}
+
+function getPhotoAspect(){
+  const img = document.getElementById('stagePhoto');
+  if(img && img.naturalWidth && img.naturalHeight){
+    return img.naturalWidth / img.naturalHeight;
+  }
+  const s = stage();
+  if(s && s.clientWidth && s.clientHeight){
+    return s.clientWidth / s.clientHeight;
+  }
+  return 4 / 3;
+}
+
+/* Resolution-independent normalized line length in aspect-corrected stage units */
+function getDimNormLength(d){
+  const aspect = getPhotoAspect();
+  return Math.hypot((d.x2f - d.x1f) * aspect, d.y2f - d.y1f);
+}
+
+/* 2D fallback measurement supporting separate H & V reference scales */
+function measureLine2DInches(it, d){
+  if(!it) return null;
+  const aspect = getPhotoAspect();
+  if(it.normUnitsPerInchH > 0 && it.normUnitsPerInchV > 0){
+    const dxIn = ((d.x2f - d.x1f) * aspect) / it.normUnitsPerInchH;
+    const dyIn = (d.y2f - d.y1f) / it.normUnitsPerInchV;
+    return Math.hypot(dxIn, dyIn);
+  }
+  if(it.normUnitsPerInch > 0){
+    return getDimNormLength(d) / it.normUnitsPerInch;
+  }
+  if(it.pxPerInch > 0){
+    const s = stage();
+    const pixLen = Math.hypot((d.x2f - d.x1f) * s.clientWidth, (d.y2f - d.y1f) * s.clientHeight);
+    return pixLen / it.pxPerInch;
+  }
+  return null;
+}
+
+function updateDimStatusDisplay(){
+  const el = document.getElementById('dimStatusText');
+  if(!el) return;
+  const it = currentItem();
+  if(!it || !selected || selected.kind !== 'dim'){
+    el.textContent = 'Dimension line selected';
+    return;
+  }
+  const d = it.dimensionLines.find(x => x.id === selected.id);
+  const calH = getCalLine(it, 'H');
+  const calV = getCalLine(it, 'V');
+  const hasH = !!(calH && calH.realLengthInches > 0);
+  const hasV = !!(calV && calV.realLengthInches > 0);
+
+  let calStr = 'Uncalibrated';
+  if(hasH && hasV) calStr = 'H+V calibrated';
+  else if(hasH) calStr = 'H calibrated';
+  else if(hasV) calStr = 'V calibrated';
+
+  const lensStr = it.focal35mm ? `${Math.round(it.focal35mm)}mm EXIF` : '26mm lens';
+  const roleStr = d && d.calAxis === 'H' ? 'Horizontal ref' : (d && d.calAxis === 'V' ? 'Vertical ref' : 'Dimension line');
+  el.textContent = `${roleStr} · ${calStr} · ${lensStr}`;
+}
+
+function refreshCalibrationAndEstimates(it){
+  if(!it) return;
+  const calH = getCalLine(it, 'H');
+  const calV = getCalLine(it, 'V');
+  const validH = !!(calH && calH.realLengthInches > 0 && getDimNormLength(calH) > 1e-6);
+  const validV = !!(calV && calV.realLengthInches > 0 && getDimNormLength(calV) > 1e-6);
+
+  it.normUnitsPerInchH = validH ? (getDimNormLength(calH) / calH.realLengthInches) : null;
+  it.normUnitsPerInchV = validV ? (getDimNormLength(calV) / calV.realLengthInches) : null;
+  it.normUnitsPerInch = (it.normUnitsPerInchH && it.normUnitsPerInchV)
+    ? 0.5 * (it.normUnitsPerInchH + it.normUnitsPerInchV)
+    : (it.normUnitsPerInchH || it.normUnitsPerInchV || null);
+  it.pxPerInch = it.normUnitsPerInch ? it.normUnitsPerInch * (stage().clientHeight || 400) : null;
+
+  const cacheKey = getPhotoCacheKey(it);
+  const depthData = depthMapCache.get(cacheKey);
+  if(depthData){
+    const solved = solveDualAxis3DScales(validH ? calH : null, validV ? calV : null, depthData);
+    it.depthScaleH = solved.scaleH;
+    it.depthScaleV = solved.scaleV;
+    it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
+    it.depthCalibrated = solved.calibrated;
+    it.depthCalMode = solved.mode;
+
+    it.dimensionLines.forEach(line => {
+      if(line.calAxis !== 'H' && line.calAxis !== 'V'){
+        const isAutoLabel = !line.label || /\((3D|2D|AI)/.test(line.label) || line.label.includes('est.');
+        if(isAutoLabel && line.label !== 'tap AI 3D est.'){
+          const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV);
+          line.realLengthInches = est;
+          line.label = est.toFixed(1) + (solved.calibrated ? '" (3D AI)' : '" (3D est.)');
+          updateDimDOM(line);
+        }
+      }
+    });
+  } else {
+    if(!validH && !validV){
+      it.depthScaleH = 1.0;
+      it.depthScaleV = 1.0;
+      it.depthScaleFactor = 1.0;
+      it.depthCalibrated = false;
+      it.depthCalMode = 'none';
+    }
+    if(it.normUnitsPerInch){
+      it.dimensionLines.forEach(line => {
+        if(line.calAxis !== 'H' && line.calAxis !== 'V'){
+          if(line.label && (line.label.includes('2D est.') || line.label.includes('AI'))){
+            const est2D = measureLine2DInches(it, line);
+            if(est2D !== null){
+              line.realLengthInches = est2D;
+              line.label = est2D.toFixed(1) + '" (2D est.)';
+              updateDimDOM(line);
+            }
+          }
+        }
+      });
+    }
+  }
+  updateDimStatusDisplay();
+}
+
+function recalcDimAfterMove(it, d){
+  if(!it || !d) return;
+  if(d.calAxis === 'H' || d.calAxis === 'V'){
+    refreshCalibrationAndEstimates(it);
+    return;
+  }
+  const isAutoLabel = d.label && (/\((3D|2D|AI)/.test(d.label) || d.label.includes('est.'));
+  if(!isAutoLabel || d.label === 'tap AI 3D est.') return;
+
+  const cacheKey = getPhotoCacheKey(it);
+  const depthData = depthMapCache.get(cacheKey);
+  if(depthData){
+    const { kH, kV } = getItem3DScales(it);
+    const est = measureLine3DInches(d, depthData, kH, kV);
+    d.realLengthInches = est;
+    d.label = est.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
+  } else {
+    const est2D = measureLine2DInches(it, d);
+    if(est2D !== null){
+      d.realLengthInches = est2D;
+      d.label = est2D.toFixed(1) + '" (2D est.)';
+    } else if(d.label.includes('(3D')){
+      d.realLengthInches = null;
+      d.label = 'tap AI 3D est.';
+    }
+  }
+}
+
+/* Render color-coded Depth Anything V3 heatmap onto any target canvas using p2/p98 log normalization */
+const DEPTH_LUT_STOPS = [
+  [0.00, 20, 29, 102],   // Far: deep navy
+  [0.25, 74, 42, 156],   // Mid-far: indigo-purple
+  [0.50, 200, 40, 120],  // Mid: magenta-rose
+  [0.75, 255, 107, 43],  // Mid-near: vivid orange
+  [1.00, 255, 230, 59]   // Near: bright warm yellow
+];
+
+function sampleDepthColor(t){
+  const clamped = clamp(t, 0, 1);
+  for(let i = 0; i < DEPTH_LUT_STOPS.length - 1; i++){
+    const s0 = DEPTH_LUT_STOPS[i];
+    const s1 = DEPTH_LUT_STOPS[i + 1];
+    if(clamped <= s1[0]){
+      const f = (clamped - s0[0]) / Math.max(s1[0] - s0[0], 1e-6);
+      return [
+        Math.round(s0[1] + (s1[1] - s0[1]) * f),
+        Math.round(s0[2] + (s1[2] - s0[2]) * f),
+        Math.round(s0[3] + (s1[3] - s0[3]) * f)
+      ];
+    }
+  }
+  const last = DEPTH_LUT_STOPS[DEPTH_LUT_STOPS.length - 1];
+  return [last[1], last[2], last[3]];
+}
+
+function drawDepthHeatmapToCanvas(canvas, depthData){
+  if(!canvas || !depthData || !depthData.depthMeters) return;
   const w = depthData.width, h = depthData.height;
+  const n = w * h;
+  if(!w || !h || depthData.depthMeters.length < n) return;
+
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   const imgData = ctx.createImageData(w, h);
   const pixels = imgData.data;
 
-  const invMin = 1.0 / Math.max(depthData.max_depth, 0.05);
-  const invMax = 1.0 / Math.max(depthData.min_depth, 0.05);
-  const invSpan = Math.max(invMax - invMin, 1e-6);
-
-  for(let i = 0; i < w * h; i++){
+  // Subsample up to 4096 pixels to compute robust 2nd & 98th percentile depth bounds (prevents outlier washout)
+  const stride = Math.max(1, Math.floor(n / 4096));
+  const sampleVals = [];
+  for(let i = 0; i < n; i += stride){
     const z = depthData.depthMeters[i];
-    const t = clamp(((1.0 / Math.max(z, 0.05)) - invMin) / invSpan, 0, 1);
-    const r = Math.round(clamp(255 * Math.min(1, t * 1.7), 0, 255));
-    const g = Math.round(clamp(255 * Math.sin(t * Math.PI * 0.85), 0, 255));
-    const b = Math.round(clamp(255 * (1 - t) * 0.85 + 30, 0, 255));
+    if(Number.isFinite(z) && z > 0) sampleVals.push(z);
+  }
+  sampleVals.sort((a, b) => a - b);
+  const p2 = sampleVals.length ? sampleVals[Math.floor(sampleVals.length * 0.02)] : depthData.min_depth;
+  const p98 = sampleVals.length ? sampleVals[Math.min(sampleVals.length - 1, Math.floor(sampleVals.length * 0.98))] : depthData.max_depth;
+
+  const logNear = Math.log(Math.max(p2, 0.05));
+  const logFar = Math.log(Math.max(p98, p2 + 1e-4));
+  const logSpan = Math.max(logFar - logNear, 1e-5);
+
+  for(let i = 0; i < n; i++){
+    const z = depthData.depthMeters[i];
+    // Logarithmic mapping gives clear visual separation across both near furniture and far walls
+    const t = clamp(1.0 - (Math.log(Math.max(z, 0.05)) - logNear) / logSpan, 0, 1);
+    const rgb = sampleDepthColor(t);
     const idx = i * 4;
-    pixels[idx] = r;
-    pixels[idx + 1] = g;
-    pixels[idx + 2] = b;
+    pixels[idx] = rgb[0];
+    pixels[idx + 1] = rgb[1];
+    pixels[idx + 2] = rgb[2];
     pixels[idx + 3] = 255;
   }
   ctx.putImageData(imgData, 0, 0);
+}
+
+let stageDepthVisible = false;
+
+function setStageDepthStatus(text){
+  const el = document.getElementById('stageDepthStatus');
+  if(!el) return;
+  if(text){
+    el.textContent = text;
+    el.style.display = 'block';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function hideStageDepthOverlay(){
+  stageDepthVisible = false;
+  setStageDepthStatus('');
+  const canvas = document.getElementById('stageDepthOverlay');
+  const legend = document.getElementById('stageDepthLegend');
+  const btn = document.getElementById('stageDepthBtn');
+  if(canvas) canvas.style.display = 'none';
+  if(legend) legend.style.display = 'none';
+  if(btn){
+    btn.style.background = 'transparent';
+    btn.style.color = 'var(--text)';
+    btn.style.borderColor = 'var(--line)';
+    btn.textContent = '👁 Depth Map';
+  }
+}
+
+function updateStageDepthOverlay(depthData){
+  const canvas = document.getElementById('stageDepthOverlay');
+  const legend = document.getElementById('stageDepthLegend');
+  const info = document.getElementById('stageDepthInfo');
+  const btn = document.getElementById('stageDepthBtn');
+  if(!canvas || !depthData) return;
+
+  drawDepthHeatmapToCanvas(canvas, depthData);
+  canvas.style.display = 'block';
+  if(legend) legend.style.display = 'flex';
+  if(info){
+    const minM = depthData.min_depth.toFixed(1);
+    const maxM = depthData.max_depth.toFixed(1);
+    const focalStr = depthData.focal35mmUsed
+      ? `${Math.round(depthData.focal35mmUsed)}mm${depthData.hasExifFocal ? ' EXIF' : ''}`
+      : 'Depth Pro';
+    info.textContent = `${minM}m–${maxM}m · ${focalStr}`;
+  }
+  if(btn){
+    btn.style.background = 'var(--accent)';
+    btn.style.color = '#ffffff';
+    btn.style.borderColor = 'var(--accent)';
+    btn.textContent = '👁 Hide Depth';
+  }
+}
+
+/* Render color-coded Depth Anything V3 preview heatmap with H & V calibration lines overlaid */
+function renderDepthPreview(depthData, it){
+  const canvas = document.getElementById('depthPreviewCanvas');
+  const box = document.getElementById('depthPreviewBox');
+  const badge = document.getElementById('depthModelBadge');
+  if(!canvas || !depthData) return;
+
+  drawDepthHeatmapToCanvas(canvas, depthData);
+  const w = depthData.width, h = depthData.height;
+  const ctx = canvas.getContext('2d');
 
   if(it && it.dimensionLines){
     it.dimensionLines.forEach(ln => {
@@ -1251,6 +1640,7 @@ function openEditor(itemId){
   document.getElementById('editorTitle').textContent = 'Diagram '+(idx+1)+')';
   document.getElementById('itemDesc').value = it.description||'';
   updateCaption();
+  hideStageDepthOverlay();
   applyPhotoToStage(it.photo);
   deselect();
   cancelDimMode();
@@ -1300,6 +1690,49 @@ document.getElementById('camBtn').addEventListener('click', ()=>{
   document.getElementById('nativeCamInput').click();
 });
 
+async function optimizeImportedPhoto(file, maxDim = 1600, quality = 0.85){
+  let focal35mm = null;
+  try{
+    const headerBuf = await file.slice(0, 262144).arrayBuffer();
+    focal35mm = extractExifFocal35mm(headerBuf);
+  }catch(e){}
+
+  return new Promise((resolve, reject) => {
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if(!w || !h){
+          URL.revokeObjectURL(objUrl);
+          reject(new Error('Image has invalid dimensions.'));
+          return;
+        }
+        if(Math.max(w, h) > maxDim){
+          const ratio = maxDim / Math.max(w, h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        URL.revokeObjectURL(objUrl);
+        resolve({ dataUrl, focal35mm });
+      }catch(err){
+        URL.revokeObjectURL(objUrl);
+        reject(new Error('Could not process photo.'));
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      reject(new Error('Unsupported image format (try JPEG or PNG).'));
+    };
+    img.src = objUrl;
+  });
+}
+
 async function handleImageFileSelection(e){
   const f = e.target.files[0]; if(!f) return;
   e.target.value = '';
@@ -1325,6 +1758,7 @@ function setPhoto(dataUrl, focal35mm = null){
   if(it.photo){
     depthMapCache.delete(getPhotoCacheKey(it));
   }
+  hideStageDepthOverlay();
   it.photo = dataUrl;
   it.focal35mm = focal35mm || null;
   it.pxPerInch = null;
@@ -1529,39 +1963,69 @@ document.getElementById('dimModeBtn').addEventListener('click',()=>{
   }
 });
 
-/* ---- Shared Three.js Renderer (prevents mobile WebGL context exhaustion) ---- */
-let sharedWebGLRenderer = null;
-function getSharedWebGLRenderer(){
-  if(!sharedWebGLRenderer){
-    const offscreen = document.createElement('canvas');
-    sharedWebGLRenderer = new THREE.WebGLRenderer({
-      canvas: offscreen,
-      alpha: true,
-      antialias: true,
-      preserveDrawingBuffer: true
-    });
+document.getElementById('stageDepthBtn').addEventListener('click', async ()=>{
+  const it = currentItem();
+  if(!it || !it.photo){ toast('Add a photo first'); return; }
+  if(stageDepthVisible){
+    hideStageDepthOverlay();
+    return;
   }
-  return sharedWebGLRenderer;
+  const btn = document.getElementById('stageDepthBtn');
+  if(btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = 'Loading DA3...';
+  setStageDepthStatus('Initializing Depth Anything V3...');
+  try{
+    const depthData = await fetchOrGetDepthMap(it, (pct, msg) => {
+      btn.textContent = pct < 95 ? `DA3 ${pct}%...` : 'Rendering...';
+      setStageDepthStatus(msg || `Loading Depth Anything V3 (${pct}%)...`);
+    });
+    stageDepthVisible = true;
+    setStageDepthStatus('');
+    updateStageDepthOverlay(depthData);
+    toast(`Depth map shown (${depthData.source})`);
+  }catch(err){
+    console.error('Stage depth map error:', err);
+    hideStageDepthOverlay();
+    const detail = (err && err.message) ? err.message.slice(0, 80) : 'Check internet on first load';
+    toast(`Depth map failed: ${detail}`);
+  }finally{
+    btn.disabled = false;
+    if(!stageDepthVisible){
+      btn.textContent = '👁 Depth Map';
+    }
+  }
+});
+
+/* ---- Stage, Shared 3D Renderer & Overlay Rendering ---- */
+function stage(){ return document.getElementById('photoStage'); }
+
+let sharedThreeRenderer = null;
+function getSharedThreeRenderer(){
+  if(!sharedThreeRenderer){
+    sharedThreeRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    sharedThreeRenderer.setPixelRatio(1);
+  }
+  return sharedThreeRenderer;
 }
 
-function renderThreeSceneToTarget(t, width, height){
-  const w = Math.max(2, Math.round(width));
-  const h = Math.max(2, Math.round(height));
-  const renderer = getSharedWebGLRenderer();
-  renderer.setPixelRatio(1);
-  renderer.setSize(w, h, false);
+function renderThreeSceneToTarget(t, w, h){
+  const renderer = getSharedThreeRenderer();
+  const rwPx = Math.max(16, Math.round(w));
+  const rhPx = Math.max(16, Math.round(h));
+  renderer.setSize(rwPx, rhPx, false);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+  const camera = new THREE.PerspectiveCamera(45, rwPx / rhPx, 0.1, 1000);
 
   const camDist = 3.8;
   const azim = (t.rampOrientationAngle || 0) * Math.PI / 180;
   if(t.viewMode === 'front'){
-    camera.position.set(Math.sin(azim)*camDist, 0.3, Math.cos(azim)*camDist);
+    camera.position.set(Math.sin(azim) * camDist, 0.3, Math.cos(azim) * camDist);
   } else if(t.viewMode === 'side'){
-    camera.position.set(Math.sin(azim + Math.PI/2)*camDist, 0.3, Math.cos(azim + Math.PI/2)*camDist);
+    camera.position.set(Math.sin(azim + Math.PI / 2) * camDist, 0.3, Math.cos(azim + Math.PI / 2) * camDist);
   } else {
-    camera.position.set(Math.sin(azim)*3.2, 2.2, Math.cos(azim)*3.2);
+    camera.position.set(Math.sin(azim) * 3.2, 2.2, Math.cos(azim) * 3.2);
   }
   camera.lookAt(0, 0, 0);
 
@@ -1574,25 +2038,23 @@ function renderThreeSceneToTarget(t, width, height){
   const rl = t.rampLength || 1.2;
   const rh = t.rampHeight || 0.6;
   const depth = t.rampWeight || 0.8;
-
   const disposables = [];
 
   if(t.type === 'ramp-3d'){
     const shape = new THREE.Shape();
-    shape.moveTo(-rl/2, 0);
-    shape.lineTo(rl/2, 0);
-    shape.lineTo(rl/2, rh);
-    shape.lineTo(-rl/2, 0);
+    shape.moveTo(-rl / 2, 0);
+    shape.lineTo(rl / 2, 0);
+    shape.lineTo(rl / 2, rh);
+    shape.lineTo(-rl / 2, 0);
 
-    const extrudeSettings = {
+    const geometry = new THREE.ExtrudeGeometry(shape, {
       steps: 1,
       depth: rw * depth,
       bevelEnabled: true,
       bevelThickness: 0.03,
       bevelSize: 0.03,
       bevelSegments: 3
-    };
-    const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+    });
     geometry.center();
     const material = new THREE.MeshStandardMaterial({ color: 0x508f6d, roughness: 0.35, metalness: 0.25 });
     scene.add(new THREE.Mesh(geometry, material));
@@ -1602,17 +2064,16 @@ function renderThreeSceneToTarget(t, width, height){
     const plateGeo = new THREE.BoxGeometry(0.15, rh * 1.2, 0.4);
     const plateMat = new THREE.MeshStandardMaterial({ color: 0xb8c9be, metalness: 0.8, roughness: 0.2 });
     const plate = new THREE.Mesh(plateGeo, plateMat);
-    plate.position.set(-rl/2, 0, 0);
+    plate.position.set(-rl / 2, 0, 0);
     group.add(plate);
 
     const curve = new THREE.CurvePath();
-    const p1 = new THREE.Vector3(-rl/2, rh/2, 0);
-    const p2 = new THREE.Vector3(rl/2 - 0.2, rh/2, 0);
-    const p3 = new THREE.Vector3(rl/2 - 0.2, -rh/2, 0);
-    const p4 = new THREE.Vector3(-rl/2, -rh/2, 0);
-
+    const p1 = new THREE.Vector3(-rl / 2, rh / 2, 0);
+    const p2 = new THREE.Vector3(rl / 2 - 0.2, rh / 2, 0);
+    const p3 = new THREE.Vector3(rl / 2 - 0.2, -rh / 2, 0);
+    const p4 = new THREE.Vector3(-rl / 2, -rh / 2, 0);
     curve.add(new THREE.LineCurve3(p1, p2));
-    curve.add(new THREE.QuadraticBezierCurve3(p2, new THREE.Vector3(rl/2, 0, 0), p3));
+    curve.add(new THREE.QuadraticBezierCurve3(p2, new THREE.Vector3(rl / 2, 0, 0), p3));
     curve.add(new THREE.LineCurve3(p3, p4));
 
     const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.07 * depth, 16, false);
@@ -1628,267 +2089,90 @@ function renderThreeSceneToTarget(t, width, height){
 
   renderer.clear();
   renderer.render(scene, camera);
-  disposables.forEach(d => { try{ d.dispose(); }catch(e){} });
+  disposables.forEach(obj => { if(obj && obj.dispose) obj.dispose(); });
   return renderer.domElement;
 }
 
 function drawThreeToolCanvas(canvas, t){
   requestAnimationFrame(() => {
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    const cw = canvas.clientWidth;
+    const ch = canvas.clientHeight;
     if(!cw || !ch) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.round(cw * dpr);
-    const h = Math.round(ch * dpr);
-    if(canvas.width !== w || canvas.height !== h){
-      canvas.width = w;
-      canvas.height = h;
+    const tw = Math.max(16, Math.round(cw * dpr));
+    const th = Math.max(16, Math.round(ch * dpr));
+    if(canvas.width !== tw) canvas.width = tw;
+    if(canvas.height !== th) canvas.height = th;
+    try{
+      const srcCanvas = renderThreeSceneToTarget(t, tw, th);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, tw, th);
+      ctx.drawImage(srcCanvas, 0, 0, tw, th);
+    }catch(err){
+      console.error('3D tool draw error:', err);
     }
-    const srcCanvas = renderThreeSceneToTarget(t, w, h);
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(srcCanvas, 0, 0, w, h);
   });
 }
 
-/* ---- Dimension Coordinate & Dual-Axis Math Helpers ---- */
-function getDimLabelCoords(d){
-  const midX = (d.x1f + d.x2f) / 2;
-  const midY = (d.y1f + d.y2f) / 2;
-  let ly = midY - 0.12;
-  if(ly < 0.07) ly = midY + 0.12;
-  return {
-    lx: clamp(midX, 0.14, 0.86),
-    ly: clamp(ly, 0.06, 0.94)
-  };
-}
-
-function getStageAspect(){
-  const img = document.getElementById('stagePhoto');
-  if(img && img.naturalWidth && img.naturalHeight){
-    return img.naturalWidth / img.naturalHeight;
-  }
-  const rect = stage().getBoundingClientRect();
-  return (rect.width && rect.height) ? (rect.width / rect.height) : (4 / 3);
-}
-
-function getDimNormComponents(d){
-  const aspect = getStageAspect();
-  return {
-    dx: Math.abs(d.x2f - d.x1f) * aspect,
-    dy: Math.abs(d.y2f - d.y1f)
-  };
-}
-
-function getDimNormLength(d){
-  const c = getDimNormComponents(d);
-  return Math.hypot(c.dx, c.dy);
-}
-
-function measureLine2DInches(it, d){
-  const c = getDimNormComponents(d);
-  const sH = it.normUnitsPerInchH || it.normUnitsPerInch;
-  const sV = it.normUnitsPerInchV || it.normUnitsPerInch;
-  if(sH && sV){
-    return Math.hypot(c.dx / sH, c.dy / sV);
-  }
-  if(it.pxPerInch){
-    const pixLen = Math.hypot((d.x2f - d.x1f) * stage().clientWidth, (d.y2f - d.y1f) * stage().clientHeight);
-    return pixLen / it.pxPerInch;
-  }
-  return null;
-}
-
-function getCalLine(it, axis){
-  if(!it || !it.dimensionLines) return null;
-  return it.dimensionLines.find(ln => ln.calAxis === axis) || null;
-}
-
-function getItem3DScales(it){
-  const kH = it.depthScaleH || it.depthScaleFactor || 1.0;
-  const kV = it.depthScaleV || it.depthScaleFactor || kH;
-  return { kH, kV };
-}
-
-function updateDimStatusDisplay(){
-  const el = document.getElementById('dimStatusText');
-  if(!el) return;
-  const it = currentItem();
-  if(!it){ el.textContent = 'Dimension line selected'; return; }
-  const cacheKey = getPhotoCacheKey(it);
-  const hasDepth = depthMapCache.has(cacheKey);
-  const focalTag = it.focal35mm ? `${Math.round(it.focal35mm)}mm EXIF` : '26mm lens';
-  const calH = getCalLine(it, 'H');
-  const calV = getCalLine(it, 'V');
-  const hasH = !!(calH && calH.realLengthInches > 0);
-  const hasV = !!(calV && calV.realLengthInches > 0);
-
-  if(hasDepth && hasH && hasV){
-    el.textContent = `Depth Anything V3 (${focalTag}) · H+V Dual-Axis Calibrated`;
-  } else if(hasDepth && (hasH || hasV)){
-    el.textContent = `Depth Anything V3 (${focalTag}) · ${hasH ? 'H' : 'V'}-Axis Calibrated`;
-  } else if(hasDepth){
-    el.textContent = `Depth Anything V3 (${focalTag}) · Tap Calibrate (H+V) to refine`;
-  } else if(hasH && hasV){
-    el.textContent = `H+V Calibrated (${focalTag}) · Tap AI 3D Estimate for DA3 depth`;
-  } else if(hasH || hasV || it.normUnitsPerInch){
-    el.textContent = `1-Axis Calibrated (${focalTag}) · Add H+V & AI 3D for room accuracy`;
-  } else {
-    el.textContent = `Dimension line (${focalTag}) · Tap AI 3D Estimate or Calibrate (H+V)`;
-  }
-}
-
-/* Re-solve H/V scales whenever a calibration line's endpoints are dragged */
-function refreshCalibrationAndEstimates(it){
-  if(!it) return;
-  const calH = getCalLine(it, 'H');
-  const calV = getCalLine(it, 'V');
-
-  // Update 2D dual-axis fallback scales
-  const hasH = !!(calH && calH.realLengthInches > 0);
-  const hasV = !!(calV && calV.realLengthInches > 0);
-  if(hasH){
-    const lenH = getDimNormLength(calH);
-    if(lenH > 1e-6) it.normUnitsPerInchH = lenH / calH.realLengthInches;
-  } else {
-    it.normUnitsPerInchH = null;
-  }
-  if(hasV){
-    const lenV = getDimNormLength(calV);
-    if(lenV > 1e-6) it.normUnitsPerInchV = lenV / calV.realLengthInches;
-  } else {
-    it.normUnitsPerInchV = null;
-  }
-  it.normUnitsPerInch = (it.normUnitsPerInchH && it.normUnitsPerInchV)
-    ? 0.5 * (it.normUnitsPerInchH + it.normUnitsPerInchV)
-    : (it.normUnitsPerInchH || it.normUnitsPerInchV || null);
-
-  const cacheKey = getPhotoCacheKey(it);
-  if(depthMapCache.has(cacheKey)){
-    const depthData = depthMapCache.get(cacheKey);
-    const solved = solveDualAxis3DScales(calH, calV, depthData);
-    it.depthScaleH = solved.scaleH;
-    it.depthScaleV = solved.scaleV;
-    it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
-    it.depthCalibrated = solved.calibrated;
-    it.depthCalMode = solved.mode;
-
-    it.dimensionLines.forEach(line => {
-      if(line.isCalibration || line.calAxis === 'H' || line.calAxis === 'V') return;
-      const lbl = line.label || '';
-      if(lbl.includes('(3D AI)') || lbl.includes('(3D est.)') || lbl.includes('(2D est.)') || lbl.includes('(AI est.)')){
-        const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV);
-        line.realLengthInches = est;
-        line.label = est.toFixed(1) + (solved.calibrated ? '" (3D AI)' : '" (3D est.)');
-        updateDimDOM(line);
-      }
-    });
-  } else if(it.normUnitsPerInch){
-    it.dimensionLines.forEach(line => {
-      if(line.isCalibration || line.calAxis === 'H' || line.calAxis === 'V') return;
-      const lbl = line.label || '';
-      if(lbl.includes('(2D est.)') || lbl.includes('(AI est.)')){
-        const est = measureLine2DInches(it, line);
-        if(est !== null){
-          line.realLengthInches = est;
-          line.label = est.toFixed(1) + '" (2D est.)';
-          updateDimDOM(line);
-        }
-      }
-    });
-  }
-  updateDimStatusDisplay();
-}
-
-function recalcDimAfterMove(it, d){
-  if(!it || !d) return;
-  if(d.calAxis === 'H' || d.calAxis === 'V'){
-    refreshCalibrationAndEstimates(it);
-    return;
-  }
-  const label = d.label || '';
-  const is3DAuto = label.includes('(3D AI)') || label.includes('(3D est.)');
-  const is2DAuto = label.includes('(AI est.)') || label.includes('(2D est.)');
-
-  if(is3DAuto){
-    const cacheKey = getPhotoCacheKey(it);
-    if(depthMapCache.has(cacheKey)){
-      const depthData = depthMapCache.get(cacheKey);
-      const { kH, kV } = getItem3DScales(it);
-      const estInches = measureLine3DInches(d, depthData, kH, kV);
-      d.realLengthInches = estInches;
-      d.label = estInches.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
-    } else {
-      d.realLengthInches = null;
-      d.label = 'tap AI 3D Est.';
-    }
-  } else if(is2DAuto){
-    const est = measureLine2DInches(it, d);
-    if(est !== null){
-      d.realLengthInches = est;
-      d.label = est.toFixed(1) + '" (2D est.)';
-    }
-  }
-}
-
-/* ---- rendering overlay ---- */
-function stage(){ return document.getElementById('photoStage'); }
 function renderToolsAndDims(){
-  const it=currentItem(); if(!it) return;
-  const layer=document.getElementById('toolLayer'); layer.innerHTML='';
-  it.tools.forEach(t=>layer.appendChild(buildToolEl(t)));
-  const svg=document.getElementById('dimSvg'); svg.innerHTML='';
-  it.dimensionLines.forEach(d=>renderDim(d));
+  const it = currentItem(); if(!it) return;
+  const layer = document.getElementById('toolLayer'); layer.innerHTML = '';
+  it.tools.forEach(t => layer.appendChild(buildToolEl(t)));
+  const svg = document.getElementById('dimSvg'); svg.innerHTML = '';
+  it.dimensionLines.forEach(d => renderDim(d));
   if(dimCreatingState && dimCreatingState.step === 2){
     showTempDimDot(dimCreatingState.x1f, dimCreatingState.y1f, dimCreatingState.mode);
   }
 }
 
 function buildToolEl(t){
-  const el=document.createElement('div');
-  el.className='tool-el'+(selected&&selected.kind==='tool'&&selected.id===t.id?' selected':'');
-  el.dataset.id=t.id;
-  positionToolEl(el,t);
+  const el = document.createElement('div');
+  el.className = 'tool-el' + (selected && selected.kind === 'tool' && selected.id === t.id ? ' selected' : '');
+  el.dataset.id = t.id;
+  positionToolEl(el, t);
 
   if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
     el.innerHTML = '';
     const canvas = document.createElement('canvas');
-    canvas.style.width='100%'; canvas.style.height='100%'; canvas.style.display='block';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
     el.appendChild(canvas);
     drawThreeToolCanvas(canvas, t);
   } else {
     el.innerHTML = toolIconSVG(t.type);
   }
 
-  if(selected && selected.kind==='tool' && selected.id===t.id){
+  if(selected && selected.kind === 'tool' && selected.id === t.id){
     const h1 = document.createElement('div');
-    h1.className='corner-handle';
-    h1.style.left='0%'; h1.style.top='0%';
-    h1.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M4 20v-5h5"/></svg>';
+    h1.className = 'corner-handle';
+    h1.style.left = '0%'; h1.style.top = '0%';
+    h1.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M4 20v-5h5"/></svg>';
     h1.dataset.toolid = t.id; h1.dataset.corner = 'topleft';
     attachToolCornerGesture(h1, t, 'topleft');
     el.appendChild(h1);
 
     const h2 = document.createElement('div');
-    h2.className='corner-handle';
-    h2.style.left='100%'; h2.style.top='100%';
-    h2.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    h2.className = 'corner-handle';
+    h2.style.left = '100%'; h2.style.top = '100%';
+    h2.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
     h2.dataset.toolid = t.id; h2.dataset.corner = 'bottomright';
     attachToolCornerGesture(h2, t, 'bottomright');
     el.appendChild(h2);
 
     if(t.type === 'door-fold'){
       const hTR = document.createElement('div');
-      hTR.className='corner-handle';
-      hTR.style.background='#f08c00';
-      hTR.style.left='100%'; hTR.style.top='0%';
+      hTR.className = 'corner-handle';
+      hTR.style.background = '#f08c00';
+      hTR.style.left = '100%'; hTR.style.top = '0%';
       hTR.dataset.toolid = t.id; hTR.dataset.corner = 'topright';
       attachToolCornerGesture(hTR, t, 'topright');
       el.appendChild(hTR);
 
       const hBL = document.createElement('div');
-      hBL.className='corner-handle';
-      hBL.style.background='#f08c00';
-      hBL.style.left='0%'; hBL.style.top='100%';
+      hBL.className = 'corner-handle';
+      hBL.style.background = '#f08c00';
+      hBL.style.left = '0%'; hBL.style.top = '100%';
       hBL.dataset.toolid = t.id; hBL.dataset.corner = 'bottomleft';
       attachToolCornerGesture(hBL, t, 'bottomleft');
       el.appendChild(hBL);
@@ -1896,92 +2180,105 @@ function buildToolEl(t){
 
     if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
       const h3 = document.createElement('div');
-      h3.className='corner-handle';
-      h3.style.background='#d9534f';
-      h3.style.left='100%'; h3.style.top='0%';
+      h3.className = 'corner-handle';
+      h3.style.background = '#d9534f';
+      h3.style.left = '100%'; h3.style.top = '0%';
       h3.dataset.toolid = t.id; h3.dataset.corner = 'point3';
       attachToolCornerGesture(h3, t, 'point3');
       el.appendChild(h3);
     }
   }
-
   return el;
 }
 
-function positionToolEl(el,t){
-  const w = t.wf*t.scale*100, h = t.hf*t.scale*100;
-  el.style.left = (t.xf*100)+'%';
-  el.style.top = (t.yf*100)+'%';
-  el.style.width = w+'%';
-  el.style.height = h+'%';
-  el.style.transform = `translate(-50%,-50%) rotate(${t.rotationDeg}deg) scaleX(${t.flipped?-1:1})`;
+function positionToolEl(el, t){
+  const w = t.wf * t.scale * 100;
+  const h = t.hf * t.scale * 100;
+  el.style.left = (t.xf * 100) + '%';
+  el.style.top = (t.yf * 100) + '%';
+  el.style.width = w + '%';
+  el.style.height = h + '%';
+  el.style.transform = `translate(-50%,-50%) rotate(${t.rotationDeg}deg) scaleX(${t.flipped ? -1 : 1})`;
+}
+
+function getDimLabelCoords(d){
+  const mx = (d.x1f + d.x2f) / 2;
+  const my = (d.y1f + d.y2f) / 2;
+  const lyRaw = my < 0.16 ? my + 0.08 : my - 0.08;
+  return {
+    lx: clamp(mx, 0.12, 0.88),
+    ly: clamp(lyRaw, 0.06, 0.94)
+  };
 }
 
 function getDimStrokeColor(d){
   if(d.calAxis === 'H') return '#2563eb';
   if(d.calAxis === 'V') return '#d97706';
-  return (selected && selected.kind === 'dim' && selected.id === d.id) ? '#4c8c6a' : '#2c3832';
+  if(selected && selected.kind === 'dim' && selected.id === d.id) return '#4c8c6a';
+  return '#2c3832';
 }
 
 function renderDim(d){
-  const svg=document.getElementById('dimSvg');
-  const x1=d.x1f*100, y1=d.y1f*100, x2=d.x2f*100, y2=d.y2f*100;
-  const ns='http://www.w3.org/2000/svg';
+  const svg = document.getElementById('dimSvg');
+  const x1 = d.x1f * 100, y1 = d.y1f * 100, x2 = d.x2f * 100, y2 = d.y2f * 100;
+  const ns = 'http://www.w3.org/2000/svg';
 
-  const hitLine=document.createElementNS(ns,'line');
-  hitLine.setAttribute('x1',x1+'%'); hitLine.setAttribute('y1',y1+'%');
-  hitLine.setAttribute('x2',x2+'%'); hitLine.setAttribute('y2',y2+'%');
-  hitLine.setAttribute('stroke','transparent');
-  hitLine.setAttribute('stroke-width','24');
-  hitLine.setAttribute('pointer-events','stroke');
-  hitLine.setAttribute('cursor','grab');
-  hitLine.dataset.dimline=d.id;
-  hitLine.dataset.dimrole='hit';
+  const hitLine = document.createElementNS(ns, 'line');
+  hitLine.setAttribute('x1', x1 + '%'); hitLine.setAttribute('y1', y1 + '%');
+  hitLine.setAttribute('x2', x2 + '%'); hitLine.setAttribute('y2', y2 + '%');
+  hitLine.setAttribute('stroke', 'transparent');
+  hitLine.setAttribute('stroke-width', '24');
+  hitLine.setAttribute('pointer-events', 'stroke');
+  hitLine.setAttribute('cursor', 'grab');
+  hitLine.dataset.dimline = d.id;
+  hitLine.dataset.dimhit = '1';
   svg.appendChild(hitLine);
 
-  const line=document.createElementNS(ns,'line');
-  line.setAttribute('x1',x1+'%'); line.setAttribute('y1',y1+'%');
-  line.setAttribute('x2',x2+'%'); line.setAttribute('y2',y2+'%');
+  const line = document.createElementNS(ns, 'line');
+  line.setAttribute('x1', x1 + '%'); line.setAttribute('y1', y1 + '%');
+  line.setAttribute('x2', x2 + '%'); line.setAttribute('y2', y2 + '%');
   line.setAttribute('stroke', getDimStrokeColor(d));
-  line.setAttribute('stroke-width', (selected&&selected.kind==='dim'&&selected.id===d.id) ? '4' : '3.5');
-  line.setAttribute('stroke-dasharray','7 5');
-  line.setAttribute('pointer-events','none');
-  line.dataset.dimline=d.id;
-  line.dataset.dimrole='vis';
+  line.setAttribute('stroke-width', (selected && selected.kind === 'dim' && selected.id === d.id) ? '4' : '3.5');
+  line.setAttribute('stroke-dasharray', '7 5');
+  line.setAttribute('pointer-events', 'none');
+  line.dataset.dimline = d.id;
+  line.dataset.dimvis = '1';
   svg.appendChild(line);
 
-  const layer=document.getElementById('toolLayer');
+  const layer = document.getElementById('toolLayer');
   const axisClass = d.calAxis === 'H' ? ' cal-h' : (d.calAxis === 'V' ? ' cal-v' : '');
-  ['1','2'].forEach(n=>{
-    const h=document.createElement('div');
-    h.className='dim-handle' + axisClass;
-    h.style.left=(n==='1'?x1:x2)+'%'; h.style.top=(n==='1'?y1:y2)+'%';
-    h.dataset.dim=d.id; h.dataset.end=n;
-    attachHandleGestures(h,d,n);
+  ['1', '2'].forEach(n => {
+    const h = document.createElement('div');
+    h.className = 'dim-handle' + axisClass;
+    h.style.left = (n === '1' ? x1 : x2) + '%';
+    h.style.top = (n === '1' ? y1 : y2) + '%';
+    h.dataset.dim = d.id;
+    h.dataset.end = n;
+    attachHandleGestures(h, d, n);
     layer.appendChild(h);
   });
 
   const pos = getDimLabelCoords(d);
-  const label=document.createElement('div');
-  label.className='dim-label' + axisClass;
+  const label = document.createElement('div');
+  label.className = 'dim-label' + axisClass;
   label.dataset.dimline = d.id;
-  label.style.left=(pos.lx*100)+'%';
-  label.style.top=(pos.ly*100)+'%';
+  label.style.left = (pos.lx * 100) + '%';
+  label.style.top = (pos.ly * 100) + '%';
 
   const inp = document.createElement('input');
   inp.type = 'text';
   inp.value = d.label || '';
   inp.placeholder = 'tap to edit';
   inp.dataset.id = d.id;
-  inp.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+  inp.addEventListener('pointerdown', (e) => {
+    if(dimCreatingState) return;
+    e.stopPropagation();
+  });
   inp.addEventListener('click', (e) => {
+    if(dimCreatingState) return;
     e.stopPropagation();
     if(!selected || selected.kind !== 'dim' || selected.id !== d.id){
-      select('dim', d.id);
-      setTimeout(() => {
-        const newInp = document.querySelector(`.dim-label input[data-id="${d.id}"]`);
-        if(newInp) newInp.focus();
-      }, 10);
+      selectDimInPlace(d.id);
     }
   });
   inp.addEventListener('input', (e) => {
@@ -1989,68 +2286,65 @@ function renderDim(d){
     persistDebounced();
   });
   label.appendChild(inp);
-
-  label.addEventListener('click',(e)=>{
-    e.stopPropagation();
-    if(!selected || selected.kind !== 'dim' || selected.id !== d.id) {
-      select('dim',d.id);
-    }
-  });
   layer.appendChild(label);
 }
 
 function updateDimDOM(d){
-  const x1=d.x1f*100, y1=d.y1f*100, x2=d.x2f*100, y2=d.y2f*100;
-  document.querySelectorAll(`#dimSvg line[data-dimline="${d.id}"]`).forEach(ln => {
-    ln.setAttribute('x1', x1+'%'); ln.setAttribute('y1', y1+'%');
-    ln.setAttribute('x2', x2+'%'); ln.setAttribute('y2', y2+'%');
-    if(ln.dataset.dimrole === 'vis'){
+  if(!d) return;
+  const x1 = d.x1f * 100, y1 = d.y1f * 100, x2 = d.x2f * 100, y2 = d.y2f * 100;
+  const svg = document.getElementById('dimSvg');
+  svg.querySelectorAll(`line[data-dimline="${d.id}"]`).forEach(ln => {
+    ln.setAttribute('x1', x1 + '%');
+    ln.setAttribute('y1', y1 + '%');
+    ln.setAttribute('x2', x2 + '%');
+    ln.setAttribute('y2', y2 + '%');
+    if(ln.dataset.dimvis){
       ln.setAttribute('stroke', getDimStrokeColor(d));
-      ln.setAttribute('stroke-width', (selected&&selected.kind==='dim'&&selected.id===d.id) ? '4' : '3.5');
+      ln.setAttribute('stroke-width', (selected && selected.kind === 'dim' && selected.id === d.id) ? '4' : '3.5');
     }
   });
   const h1 = document.querySelector(`.dim-handle[data-dim="${d.id}"][data-end="1"]`);
-  if(h1){ h1.style.left = x1+'%'; h1.style.top = y1+'%'; }
+  if(h1){ h1.style.left = x1 + '%'; h1.style.top = y1 + '%'; }
   const h2 = document.querySelector(`.dim-handle[data-dim="${d.id}"][data-end="2"]`);
-  if(h2){ h2.style.left = x2+'%'; h2.style.top = y2+'%'; }
+  if(h2){ h2.style.left = x2 + '%'; h2.style.top = y2 + '%'; }
   const label = document.querySelector(`.dim-label[data-dimline="${d.id}"]`);
   if(label){
     const pos = getDimLabelCoords(d);
-    label.style.left = (pos.lx*100)+'%';
-    label.style.top = (pos.ly*100)+'%';
+    label.style.left = (pos.lx * 100) + '%';
+    label.style.top = (pos.ly * 100) + '%';
     const inp = label.querySelector('input');
-    if(inp && document.activeElement !== inp){
+    if(inp && document.activeElement !== inp && inp.value !== (d.label || '')){
       inp.value = d.label || '';
     }
   }
 }
 
 function attachToolCornerGesture(handleEl, t, corner){
-  handleEl.addEventListener('pointerdown', (e)=>{
+  handleEl.addEventListener('pointerdown', (e) => {
+    if(dimCreatingState) return;
     e.preventDefault(); e.stopPropagation();
     try { handleEl.setPointerCapture(e.pointerId); } catch(err) {}
     const rect = stage().getBoundingClientRect();
-    const startCx = (e.clientX - rect.left) / rect.width;
-    const startCy = (e.clientY - rect.top) / rect.height;
-    const startAngle = Math.atan2(startCy - t.yf, startCx - t.xf) * 180 / Math.PI;
-    const startDist = Math.max(Math.hypot(startCx - t.xf, startCy - t.yf), 0.02);
-    const startRot = t.rotationDeg || 0;
-    const startScale = t.scale || 1;
-    const startRampAngle = t.rampOrientationAngle || 0;
-    const toolEl = handleEl.closest('.tool-el');
-    const toolCanvas = toolEl ? toolEl.querySelector('canvas') : null;
+    const startX = (e.clientX - rect.left) / rect.width;
+    const startY = (e.clientY - rect.top) / rect.height;
+    const startAngle = Math.atan2(startY - t.yf, startX - t.xf) * 180 / Math.PI;
+    const startDist = Math.max(0.02, Math.hypot(startX - t.xf, startY - t.yf));
+    const initRot = t.rotationDeg || 0;
+    const initScale = t.scale || 1;
+    const initAzim = t.rampOrientationAngle || 0;
 
     function onMove(ev){
       const cx = (ev.clientX - rect.left) / rect.width;
       const cy = (ev.clientY - rect.top) / rect.height;
+      const toolEl = document.querySelector(`.tool-el[data-id="${t.id}"]`);
 
       if(corner === 'topleft'){
         const curAngle = Math.atan2(cy - t.yf, cx - t.xf) * 180 / Math.PI;
-        t.rotationDeg = startRot + (curAngle - startAngle);
+        t.rotationDeg = initRot + (curAngle - startAngle);
         if(toolEl) positionToolEl(toolEl, t);
       } else if(corner === 'bottomright'){
-        const curDist = Math.hypot(cx - t.xf, cy - t.yf);
-        t.scale = clamp(startScale * (curDist / startDist), 0.2, 5);
+        const dist = Math.hypot(cx - t.xf, cy - t.yf);
+        t.scale = clamp(initScale * (dist / startDist), 0.2, 5);
         if(toolEl) positionToolEl(toolEl, t);
       } else if(corner === 'topright' || corner === 'bottomleft'){
         const dx = Math.abs(cx - t.xf) * 2;
@@ -2060,8 +2354,9 @@ function attachToolCornerGesture(handleEl, t, corner){
         if(toolEl) positionToolEl(toolEl, t);
       } else if(corner === 'point3'){
         const curAngle = Math.atan2(cy - t.yf, cx - t.xf) * 180 / Math.PI;
-        t.rampOrientationAngle = Math.round(startRampAngle + (curAngle - startAngle));
-        if(toolCanvas) drawThreeToolCanvas(toolCanvas, t);
+        t.rampOrientationAngle = Math.round(initAzim + (curAngle - startAngle));
+        const canvas = toolEl && toolEl.querySelector('canvas');
+        if(canvas) drawThreeToolCanvas(canvas, t);
       }
     }
 
@@ -2070,8 +2365,9 @@ function attachToolCornerGesture(handleEl, t, corner){
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
       document.removeEventListener('pointercancel', onUp);
-      if(toolCanvas && corner === 'bottomright'){
-        drawThreeToolCanvas(toolCanvas, t);
+      if(corner === 'bottomright' && (t.type === 'ramp-3d' || t.type === 'handrail-fold')){
+        const canvas = document.querySelector(`.tool-el[data-id="${t.id}"] canvas`);
+        if(canvas) drawThreeToolCanvas(canvas, t);
       }
       persist();
     }
@@ -2088,11 +2384,12 @@ let dragDim = null;
 let dragStartDim = {};
 let activePointerId = null;
 
-stage().addEventListener('pointerdown', (e)=>{
+stage().addEventListener('pointerdown', (e) => {
   const rect = stage().getBoundingClientRect();
   const clickX = clamp((e.clientX - rect.left) / rect.width, 0, 1);
   const clickY = clamp((e.clientY - rect.top) / rect.height, 0, 1);
 
+  // Dimension / H-V calibration plotting mode takes priority over tools & existing lines
   if(dimCreatingState){
     e.preventDefault();
     const mode = dimCreatingState.mode || 'normal';
@@ -2102,119 +2399,102 @@ stage().addEventListener('pointerdown', (e)=>{
       dimCreatingState.step = 2;
       showTempDimDot(clickX, clickY, mode);
       toast(mode === 'calH'
-        ? 'Tap 2nd point for (1) Horizontal line'
-        : mode === 'calV'
-          ? 'Tap 2nd point for (2) Vertical line'
-          : 'Tap 2nd point on photo');
+        ? 'Tap 2nd HORIZONTAL endpoint'
+        : (mode === 'calV' ? 'Tap 2nd VERTICAL endpoint' : 'Tap 2nd point on photo'));
     } else if(dimCreatingState.step === 2){
       const x1 = dimCreatingState.x1f;
       const y1 = dimCreatingState.y1f;
       const x2 = clickX;
       const y2 = clickY;
-      const it = currentItem();
-
-      if(mode === 'calH' || mode === 'calV'){
-        const axis = mode === 'calH' ? 'H' : 'V';
-        let calLine = getCalLine(it, axis);
-        if(calLine){
-          calLine.x1f = x1; calLine.y1f = y1;
-          calLine.x2f = x2; calLine.y2f = y2;
-        } else {
-          calLine = {
-            id: uid(),
-            x1f: x1, y1f: y1, x2f: x2, y2f: y2,
-            label: axis === 'H' ? 'H-cal (enter len)' : 'V-cal (enter len)',
-            realLengthInches: null,
-            isCalibration: true,
-            calAxis: axis
-          };
-          it.dimensionLines.push(calLine);
-        }
-        cancelDimMode();
-        persist();
-        select('dim', calLine.id);
-        openCalibrateModal(axis);
+      if(Math.hypot(x2 - x1, y2 - y1) < 0.015){
+        toast('2nd point is too close — tap further away');
         return;
       }
-
-      const newDim = {
-        id: uid(),
-        x1f: x1, y1f: y1, x2f: x2, y2f: y2,
-        label: 'tap AI 3D Est.',
-        realLengthInches: null,
-        isCalibration: false
-      };
-      // If Depth Anything V3 depth map is already cached for this photo, compute instant 3D estimate immediately!
-      const cacheKey = getPhotoCacheKey(it);
-      if(depthMapCache.has(cacheKey)){
-        const depthData = depthMapCache.get(cacheKey);
-        const { kH, kV } = getItem3DScales(it);
-        const estInches = measureLine3DInches(newDim, depthData, kH, kV);
-        newDim.realLengthInches = estInches;
-        newDim.label = estInches.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
-      } else if(it.normUnitsPerInch){
-        const est = measureLine2DInches(it, newDim);
-        if(est !== null){
-          newDim.realLengthInches = est;
-          newDim.label = est.toFixed(1) + '" (2D est.)';
-        }
+      const it = currentItem();
+      let newDim;
+      if(mode === 'calH' || mode === 'calV'){
+        const axis = mode === 'calH' ? 'H' : 'V';
+        it.dimensionLines = it.dimensionLines.filter(ln => ln.calAxis !== axis);
+        newDim = {
+          id: uid(),
+          x1f: x1, y1f: y1, x2f: x2, y2f: y2,
+          label: axis === 'H' ? 'H-cal (enter len)' : 'V-cal (enter len)',
+          realLengthInches: null,
+          isCalibration: true,
+          calAxis: axis
+        };
+        it.dimensionLines.push(newDim);
+        persist();
+        cancelDimMode();
+        select('dim', newDim.id);
+        openCalibrateModal(axis);
+      } else {
+        newDim = {
+          id: uid(),
+          x1f: x1, y1f: y1, x2f: x2, y2f: y2,
+          label: 'tap AI 3D est.',
+          realLengthInches: null,
+          isCalibration: false
+        };
+        it.dimensionLines.push(newDim);
+        persist();
+        cancelDimMode();
+        select('dim', newDim.id);
+        toast('Dimension line created! Tap ✨ AI 3D Estimate or drag endpoints.');
       }
-      it.dimensionLines.push(newDim);
-      cancelDimMode();
-      persist();
-      select('dim', newDim.id);
-      toast(depthMapCache.has(cacheKey)
-        ? `Depth Anything V3 estimate: ${newDim.realLengthInches.toFixed(1)}"`
-        : 'Dimension line added! Tap "AI 3D Estimate" or "Calibrate (H+V)".');
     }
     return;
   }
 
-  if (e.target.tagName === 'INPUT' && e.target.dataset.id) return;
+  if(e.target.tagName === 'INPUT' && e.target.dataset.id) return;
 
-  const toolEl = e.target.closest && e.target.closest('.tool-el');
   const handle = e.target.closest && e.target.closest('.corner-handle');
   const dimHandle = e.target.closest && e.target.closest('.dim-handle');
-
   if(handle || dimHandle) return;
 
   let dimLineEl = null;
-  if (e.target.tagName === 'line' && e.target.dataset.dimline) {
-      dimLineEl = e.target;
-  } else if (e.target.closest && e.target.closest('.dim-label')) {
-      dimLineEl = e.target.closest('.dim-label');
+  if(e.target.tagName === 'line' && e.target.dataset.dimline){
+    dimLineEl = e.target;
+  } else if(e.target.closest && e.target.closest('.dim-label')){
+    dimLineEl = e.target.closest('.dim-label');
   }
 
-  if (dimLineEl) {
-      e.preventDefault();
-      const dimId = dimLineEl.dataset.dimline;
-      const it = currentItem();
-      const d = it && it.dimensionLines.find(x => x.id === dimId);
-      if (d) {
-          if(!selected || selected.kind !== 'dim' || selected.id !== d.id){
-            select('dim', d.id);
-          }
-          dragDim = d;
-          activePointerId = e.pointerId;
-          dragStartDim = { px: e.clientX, py: e.clientY, x1f: d.x1f, y1f: d.y1f, x2f: d.x2f, y2f: d.y2f, moved: false };
-          try { stage().setPointerCapture(e.pointerId); } catch (err) {}
-      }
-      return;
+  if(dimLineEl){
+    e.preventDefault();
+    const dimId = dimLineEl.dataset.dimline;
+    const it = currentItem();
+    const d = it && it.dimensionLines.find(x => x.id === dimId);
+    if(d){
+      selectDimInPlace(d.id);
+      dragDim = d;
+      dragStartDim = {
+        px: e.clientX, py: e.clientY,
+        x1f: d.x1f, y1f: d.y1f, x2f: d.x2f, y2f: d.y2f,
+        moved: false
+      };
+      activePointerId = e.pointerId;
+      try { stage().setPointerCapture(e.pointerId); } catch(err) {}
+    }
+    return;
   }
 
+  const toolEl = e.target.closest && e.target.closest('.tool-el');
   if(toolEl){
     e.preventDefault();
     const it = currentItem(); if(!it) return;
-    const t = it.tools.find(x=>x.id===toolEl.dataset.id);
+    const t = it.tools.find(x => x.id === toolEl.dataset.id);
     if(!t) return;
     if(!selected || selected.kind !== 'tool' || selected.id !== t.id){
       select('tool', t.id);
     }
     dragTool = t;
-    activePointerId = e.pointerId;
     dragStart = { px: e.clientX, py: e.clientY, xf: t.xf, yf: t.yf };
-    try{ stage().setPointerCapture(e.pointerId); }catch(err){}
-  } else {
+    activePointerId = e.pointerId;
+    try { stage().setPointerCapture(e.pointerId); } catch(err) {}
+    return;
+  }
+
+  if(selected){
     deselect();
   }
 });
@@ -2556,11 +2836,10 @@ function openCalibrateModal(focusAxis = null){
   const cacheKey = getPhotoCacheKey(it);
   const previewBtn = document.getElementById('toggleDepthPreviewBtn');
   const previewBox = document.getElementById('depthPreviewBox');
+  previewBtn.style.display = 'inline-flex';
   if(depthMapCache.has(cacheKey)){
-    previewBtn.style.display = 'inline-flex';
     renderDepthPreview(depthMapCache.get(cacheKey), it);
   } else {
-    previewBtn.style.display = 'none';
     previewBox.style.display = 'none';
   }
 
@@ -2608,12 +2887,6 @@ function assignSelectedLineToAxis(axis){
 
 document.getElementById('assignSelectedHBtn').addEventListener('click', () => assignSelectedLineToAxis('H'));
 document.getElementById('assignSelectedVBtn').addEventListener('click', () => assignSelectedLineToAxis('V'));
-
-document.getElementById('toggleDepthPreviewBtn').addEventListener('click', ()=>{
-  const box = document.getElementById('depthPreviewBox');
-  const isShown = box.style.display === 'block';
-  box.style.display = isShown ? 'none' : 'block';
-});
 
 document.querySelectorAll('.cal-unit-toggle button').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -2805,34 +3078,64 @@ document.getElementById('aiEstBtn').addEventListener('click', async ()=>{
     d.isCalibration = false;
     d.label = estInches.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
 
+    if(stageDepthVisible){
+      updateStageDepthOverlay(depthData);
+    }
+
     persist();
     updateDimDOM(d);
     updateDimStatusDisplay();
-
-    if(it.depthCalMode === 'HV'){
-      toast(`H+V Calibrated Depth Anything V3: ${estInches.toFixed(1)}"`);
-    } else if(it.depthCalibrated){
-      toast(`Depth Anything V3 estimate: ${estInches.toFixed(1)}" — Add both H & V lines for highest accuracy.`);
-    } else {
-      toast(`Depth Anything V3 estimate: ${estInches.toFixed(1)}" — Tap "Calibrate (H+V)" to plot H & V references.`);
-    }
+    toast(it.depthCalibrated
+      ? `3D AI estimate: ${estInches.toFixed(1)}" (calibrated)`
+      : `3D est.: ${estInches.toFixed(1)}" — tap 🎯 Calibrate (H+V) for best room accuracy`);
   }catch(err){
-    console.error('Depth Anything V3 estimation error:', err);
+    console.error('AI 3D estimate failed:', err);
     const est2D = measureLine2DInches(it, d);
     if(est2D !== null){
       d.realLengthInches = est2D;
+      d.isCalibration = false;
       d.label = est2D.toFixed(1) + '" (2D est.)';
       persist();
       updateDimDOM(d);
-      toast(`Depth Anything V3 offline — used 2D calibration: ${est2D.toFixed(1)}"`);
+      toast(`AI offline — used 2D calibrated estimate: ${est2D.toFixed(1)}"`);
     } else {
-      toast('Depth Anything V3 needs internet once to cache. Opening H+V calibration...');
-      openCalibrateModal();
+      toast('Depth Anything V3 failed to load. Check internet on first run, or tap 🎯 Calibrate (H+V).');
     }
   }finally{
     aiBtn.disabled = false;
     aiBtn.textContent = origText;
-    updateDimStatusDisplay();
+  }
+});
+
+document.getElementById('toggleDepthPreviewBtn').addEventListener('click', async ()=>{
+  const it = currentItem();
+  if(!it || !it.photo) return;
+  const box = document.getElementById('depthPreviewBox');
+  const btn = document.getElementById('toggleDepthPreviewBtn');
+  if(box.style.display === 'block'){
+    box.style.display = 'none';
+    return;
+  }
+  const cacheKey = getPhotoCacheKey(it);
+  if(depthMapCache.has(cacheKey)){
+    renderDepthPreview(depthMapCache.get(cacheKey), it);
+    return;
+  }
+  if(btn.disabled) return;
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = 'Loading...';
+  try{
+    const depthData = await fetchOrGetDepthMap(it, (pct, msg) => setCalProgress(true, pct, msg));
+    setCalProgress(false);
+    renderDepthPreview(depthData, it);
+    if(stageDepthVisible) updateStageDepthOverlay(depthData);
+  }catch(err){
+    setCalProgress(false);
+    toast('Could not load depth map preview.');
+  }finally{
+    btn.disabled = false;
+    btn.textContent = orig;
   }
 });
 
@@ -2891,7 +3194,7 @@ function openExport(){
       img.style.width = '100%';
       img.style.maxWidth = '560px';
       img.style.height = 'auto';
-      renderComposite(it).then(url=>img.src=url);
+      renderComposite(it).then(url=>{ if(url) img.src=url; });
       div.appendChild(img);
     }
     list.appendChild(div);
