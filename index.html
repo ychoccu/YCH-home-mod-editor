@@ -83,7 +83,7 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 .dim-label{position:absolute;background:rgba(226,234,229,.95);color:var(--text);font-family:var(--mono);font-size:14px;padding:3px 6px;border-radius:5px;border:1px solid var(--accent);pointer-events:auto;white-space:nowrap;transform:translate(-50%,-50%);z-index:12;}
 .dim-label.cal-h{border-color:var(--cal-h);background:rgba(239,246,255,0.96);}
 .dim-label.cal-v{border-color:var(--cal-v);background:rgba(255,251,235,0.96);}
-.dim-label input{background:transparent;border:none;outline:none;font-family:var(--mono);font-size:14px;color:var(--text);width:128px;text-align:center;}
+.dim-label input{background:transparent;border:none;outline:none;font-family:var(--mono);font-size:13.5px;color:var(--text);width:146px;text-align:center;}
 .controldock{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px 14px;display:none;}
 .controldock.show{display:block;}
 .dock-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
@@ -249,12 +249,17 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
           <button class="btn btn-sm btn-outline view-mode-btn" data-view="side" style="flex:1;">3) Side View</button>
         </div>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:12px;">
-          <div>Height: <input type="range" id="rampHeightRange" min="0.1" max="2" step="0.05" style="width:100%"></div>
-          <div>Length: <input type="range" id="rampLengthRange" min="0.5" max="3" step="0.1" style="width:100%"></div>
-          <div>Width: <input type="range" id="rampWidthRange" min="0.5" max="2.5" step="0.1" style="width:100%"></div>
-          <div>Weight/Depth: <input type="range" id="rampWeightRange" min="0.2" max="1.5" step="0.05" style="width:100%"></div>
+          <div><span id="sliderLbl1">Height</span>: <input type="range" id="rampHeightRange" min="0.1" max="2" step="0.05" style="width:100%"></div>
+          <div><span id="sliderLbl2">Length</span>: <input type="range" id="rampLengthRange" min="0.5" max="3" step="0.1" style="width:100%"></div>
+          <div><span id="sliderLbl3">Width</span>: <input type="range" id="rampWidthRange" min="0.5" max="2.5" step="0.1" style="width:100%"></div>
+          <div><span id="sliderLbl4">Depth</span>: <input type="range" id="rampWeightRange" min="0.2" max="1.5" step="0.05" style="width:100%"></div>
         </div>
-        <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+        <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-ghost btn-sm" data-act="rotL">⟲ 15°</button>
+            <button class="btn btn-ghost btn-sm" data-act="rotR">⟳ 15°</button>
+            <button class="btn btn-ghost btn-sm" data-act="flip">⇋ Flip</button>
+          </div>
           <button class="btn btn-danger btn-sm" id="delete3dToolBtn">Delete Tool</button>
         </div>
       </div>
@@ -288,8 +293,21 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
       <label class="field-label">Details of flange &amp; materials to be used</label>
       <input type="text" id="materialsText" placeholder="Materials to be used" style="margin-bottom:8px">
       <input type="text" id="railDiameter" placeholder="Diameter of the rail">
+      <div style="margin-top:12px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="exportHideCalLines" checked style="width:17px;height:17px;accent-color:var(--accent);">
+          <span>Hide H/V calibration lines in exported diagrams</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="exportCleanLabels" checked style="width:17px;height:17px;accent-color:var(--accent);">
+          <span>Tidy dimension labels (hide "(3D AI)" / "(3D est.)" tags)</span>
+        </label>
+      </div>
       <hr class="rule">
-      <button class="btn btn-primary btn-block" id="exportDocxBtn">Export as Word (.doc)</button>
+      <button class="btn btn-primary btn-block" id="exportDocxBtn">Export as Word (.docx)</button>
+      <div style="text-align:center;font-size:11.5px;color:var(--text-dim);margin-top:6px;">
+        Native OpenXML .docx — fully editable on Windows, Mac, iPhone, Android, Word &amp; Google Docs
+      </div>
     </div>
   </section>
 
@@ -414,9 +432,33 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
       </div>
     </div>
 
+    <div class="cal-axis-card" style="border-left:4px solid var(--accent);padding:8px 10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+        <div>
+          <div style="font-weight:600;color:var(--text-dim);margin-bottom:4px;">Camera Lens (35mm eq.)</div>
+          <select id="calLensSelect" style="padding:6px 8px;font-size:12px;">
+            <option value="auto">Auto (EXIF / DA3 AI)</option>
+            <option value="13">13mm Ultra-Wide (0.5×)</option>
+            <option value="16">16mm Ultra-Wide</option>
+            <option value="24">24mm Main Wide (1×)</option>
+            <option value="26">26mm Main Wide (1×)</option>
+            <option value="28">28mm Wide</option>
+            <option value="48">48mm Tele (2×)</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-weight:600;color:var(--text-dim);margin-bottom:4px;">DA3 Accuracy Mode</div>
+          <select id="calModelSelect" style="padding:6px 8px;font-size:12px;">
+            <option value="small">DA3 Small · 504px (Fast)</option>
+            <option value="base">DA3 Base · 504px (High Acc.)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
     <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text);cursor:pointer;">
       <input type="checkbox" id="calUseAiDepth" checked style="width:18px;height:18px;accent-color:var(--accent);">
-      <span>Use Depth Anything V3 3D Depth (auto EXIF 35mm focal de-canonicalization)</span>
+      <span>Use Depth Anything V3 3D Depth (projective 1/Z + EXIF focal)</span>
     </label>
 
     <div class="depth-progress-wrap" id="calProgressWrap">
@@ -456,12 +498,12 @@ hr.rule{border:none;border-top:1px solid var(--line);margin:16px 0;}
 (function(){
 "use strict";
 
-/* ================= AI DEPTH ENGINE (Depth Anything V3 + EXIF 35mm De-Canonicalization) ================= */
+/* ================= AI DEPTH ENGINE (Depth Anything V3 + Anisotropic EXIF Intrinsics + Projective 1/Z) ================= */
 // 1) Default On-Device Depth Anything V3 Model (Zero Server Setup):
-//    Runs Depth Anything V3 Small ONNX directly in your mobile browser via Transformers.js v4.
-//    Uses WebGPU fp16 (~53 MB) when available on mobile, else 8-bit quantized WASM (~29 MB),
-//    with automatic fallback to official onnx-community/depth-anything-v3-small, and caches offline.
-//    Automatically reads phone camera EXIF 35mm focal length to de-canonicalize depth (Z = depth * f_px / 300).
+//    Runs Depth Anything V3 ONNX directly in browser via Transformers.js v4.
+//    WebGPU prefers official FP16 at native 504px DA3 resolution; WASM uses 8-bit quantized / FP32 at 448px.
+//    Supports selectable DA3 Small (fast) and DA3 Base (higher accuracy), reads JPEG EXIF 35mm focal length
+//    (or DA3 predicted intrinsics when EXIF is stripped), and fits projective-linear 1/Z(s) along surface lines.
 // 2) Optional Cloud Upgrade:
 //    If you deploy a cloud GPU depth endpoint, paste its URL below to use it automatically.
 const DEPTH_API_CONFIG = {
@@ -469,22 +511,34 @@ const DEPTH_API_CONFIG = {
   apiKey: ""
 };
 
-const ON_DEVICE_DA3_MODEL = "en970/depth-anything-v3-small-onnx";
-const ON_DEVICE_DA3_FALLBACK = "onnx-community/depth-anything-v3-small";
+const ON_DEVICE_DA3_BASE = "onnx-community/depth-anything-v3-base";
+const ON_DEVICE_DA3_OFFICIAL = "onnx-community/depth-anything-v3-small";
+const ON_DEVICE_DA3_Q8 = "en970/depth-anything-v3-small-onnx";
 const ON_DEVICE_DA2_FALLBACK = "onnx-community/depth-anything-v2-small";
 const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4";
 
-// In-memory cache for depth maps (per photo, avoids storage quota limits)
+// In-memory cache for depth maps (per photo + lens + model tier, avoids storage quota limits)
 const depthMapCache = new Map();
-let localDepthEnginePromise = null;
+const localDepthEnginePromises = {};
 let activeLocalBackendLabel = "Depth Anything V3 Small";
+let selectedDa3Tier = (function(){
+  try{ return localStorage.getItem('ych_da3_tier') === 'base' ? 'base' : 'small'; }
+  catch(e){ return 'small'; }
+})();
+
+function setSelectedDa3Tier(tier){
+  const clean = tier === 'base' ? 'base' : 'small';
+  selectedDa3Tier = clean;
+  try{ localStorage.setItem('ych_da3_tier', clean); }catch(e){}
+}
 
 function getPhotoCacheKey(it){
   if(!it || !it.photo) return '';
-  return `${it.id}:${it.photo.length}:${it.photo.slice(-32)}`;
+  const lensKey = it.lensOverrideMm ? `L${it.lensOverrideMm}` : (it.focal35mm ? `E${Math.round(it.focal35mm)}` : 'A');
+  return `${it.id}:${selectedDa3Tier}:${lensKey}:${it.photo.length}:${it.photo.slice(-32)}`;
 }
 
-/* ---- JPEG EXIF 35mm Focal Length Extractor (reads phone native camera focal length) ---- */
+/* ---- JPEG EXIF 35mm Focal Length Extractor (supports FocalLengthIn35mmFilm + FocalPlane fallback) ---- */
 function extractExifFocal35mm(arrayBuffer){
   try{
     const view = new DataView(arrayBuffer);
@@ -500,12 +554,14 @@ function extractExifFocal35mm(arrayBuffer){
 
       if(marker === 0xFFE1){
         // Check for "Exif\0\0" header; skip non-Exif APP1 blocks (such as XMP)
-        if(offset + 8 <= view.byteLength && view.getUint32(offset + 2, false) === 0x45786966){
+        if(offset + 10 <= view.byteLength && view.getUint32(offset + 2, false) === 0x45786966 && view.getUint16(offset + 6, false) === 0x0000){
           const tiffStart = offset + 8;
-          const little = view.getUint16(tiffStart, false) === 0x4949;
+          const endian = view.getUint16(tiffStart, false);
+          if(endian !== 0x4949 && endian !== 0x4D4D){ offset += len; continue; }
+          const little = endian === 0x4949;
           const firstIfd = tiffStart + view.getUint32(tiffStart + 4, little);
           const readEntries = (dirStart) => {
-            if(dirStart + 2 > view.byteLength) return {};
+            if(dirStart < tiffStart || dirStart + 2 > view.byteLength) return {};
             const count = view.getUint16(dirStart, little);
             const map = {};
             for(let i = 0; i < count; i++){
@@ -519,9 +575,8 @@ function extractExifFocal35mm(arrayBuffer){
               } else if(type === 4){
                 map[tag] = view.getUint32(valOff, little);
               } else if(type === 5){
-                // RATIONAL (two uint32s: numerator / denominator)
                 const ratOff = tiffStart + view.getUint32(valOff, little);
-                if(ratOff + 8 <= view.byteLength){
+                if(ratOff >= tiffStart && ratOff + 8 <= view.byteLength){
                   const num = view.getUint32(ratOff, little);
                   const den = view.getUint32(ratOff + 4, little);
                   if(den > 0) map[tag] = num / den;
@@ -534,7 +589,27 @@ function extractExifFocal35mm(arrayBuffer){
           if(ifd0[0x8769]){
             const exifIfd = readEntries(tiffStart + ifd0[0x8769]);
             const f35 = exifIfd[0xA405]; // FocalLengthIn35mmFilm (exact 35mm equivalent)
-            if(f35 && f35 >= 12 && f35 <= 200) return f35;
+            if(f35 && f35 >= 10 && f35 <= 240) return f35;
+
+            // Fallback: derive 35mm-eq focal length from FocalLength + FocalPlaneResolution + PixelDimensions
+            const focalMm = exifIfd[0x920A];
+            const fpXRes = exifIfd[0xA20E];
+            const fpYRes = exifIfd[0xA20F] || fpXRes;
+            const fpUnit = exifIfd[0xA210];
+            const pxW = exifIfd[0xA002];
+            const pxH = exifIfd[0xA003];
+            if(focalMm > 1 && fpXRes > 0 && pxW > 0 && pxH > 0){
+              const mmPerUnit = fpUnit === 2 ? 25.4 : (fpUnit === 3 ? 10.0 : (fpUnit === 4 ? 1.0 : 0));
+              if(mmPerUnit > 0){
+                const sensorW = (pxW / fpXRes) * mmPerUnit;
+                const sensorH = (pxH / fpYRes) * mmPerUnit;
+                const sensorDiag = Math.hypot(sensorW, sensorH);
+                if(sensorDiag > 2 && sensorDiag < 80){
+                  const derived = focalMm * (43.266615 / sensorDiag);
+                  if(derived >= 10 && derived <= 240) return Math.round(derived * 10) / 10;
+                }
+              }
+            }
           }
           return null;
         }
@@ -558,7 +633,10 @@ function resizeDataUrlToJpegBlob(dataUrl, maxDim = 1024, quality = 0.85){
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
       canvas.toBlob(
         blob => blob ? resolve(blob) : reject(new Error('Image compression failed')),
         'image/jpeg',
@@ -583,7 +661,10 @@ function resizeDataUrlToDataUrl(dataUrl, maxDim = 512, quality = 0.88){
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
       resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), width: w, height: h });
     };
     img.onerror = () => reject(new Error('Could not read photo'));
@@ -591,8 +672,8 @@ function resizeDataUrlToDataUrl(dataUrl, maxDim = 512, quality = 0.88){
   });
 }
 
-/* Preprocess photo directly into an ImageNet-normalized NCHW Float32Array with BOTH W & H snapped to exact multiples of 14 (required by Depth Anything V3 ViT patch grid) */
-function preprocessPhotoForDepthModel(dataUrl, maxSide = 336){
+/* Preprocess photo into ImageNet-normalized NCHW Float32Array with BOTH W & H snapped to exact multiples of 14 (DA3 native ViT patch grid, 504px = 36x14) */
+function preprocessPhotoForDepthModel(dataUrl, maxSide = 504){
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -607,12 +688,13 @@ function preprocessPhotoForDepthModel(dataUrl, maxSide = 336){
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, w, h);
       const rgba = ctx.getImageData(0, 0, w, h).data;
 
       const plane = w * h;
       const floatData = new Float32Array(3 * plane);
-      // ImageNet mean/std folded into scale + bias for fast mobile preprocessing
       const mR = 0.485, mG = 0.456, mB = 0.406;
       const iR = 1.0 / (255.0 * 0.229);
       const iG = 1.0 / (255.0 * 0.224);
@@ -632,11 +714,13 @@ function preprocessPhotoForDepthModel(dataUrl, maxSide = 336){
     img.src = dataUrl;
   });
 }
-/* ---- Load On-Device Depth Anything V3 Small directly via AutoModel (no preprocessor_config.json required) ---- */
-async function getLocalDepthEngine(onProgress){
-  if(!localDepthEnginePromise){
-    localDepthEnginePromise = (async () => {
-      if(onProgress) onProgress(5, 'Initializing Depth Anything V3 engine...');
+
+/* ---- Load On-Device Depth Anything V3 (Small or Base) via Transformers.js v4 ---- */
+async function getLocalDepthEngine(onProgress, tier = selectedDa3Tier){
+  const useTier = tier === 'base' ? 'base' : 'small';
+  if(!localDepthEnginePromises[useTier]){
+    localDepthEnginePromises[useTier] = (async () => {
+      if(onProgress) onProgress(5, `Initializing Depth Anything V3 (${useTier === 'base' ? 'Base' : 'Small'})...`);
       const tf = await import(TRANSFORMERS_CDN);
       if(tf.env){
         tf.env.allowLocalModels = false;
@@ -655,7 +739,7 @@ async function getLocalDepthEngine(onProgress){
           const pct = Math.max(8, Math.min(92, Math.round(info.progress)));
           onProgress(pct, `Downloading ${label} (${sizeHint}): ${pct}%`);
         } else if(info.status === 'ready'){
-          onProgress(95, `${label} ready — analyzing depth...`);
+          onProgress(95, `${label} ready — analyzing 3D depth...`);
         }
       };
 
@@ -667,55 +751,114 @@ async function getLocalDepthEngine(onProgress){
         }
       }catch(e){}
 
-      // Build ordered candidate list: DA3 WebGPU fp16 -> DA3 WASM 8-bit -> DA3 official FP32 -> DA2 Small fallback
       const candidates = [];
-      if(hasWebGPU){
-        candidates.push({
-          modelId: ON_DEVICE_DA3_MODEL,
-          opts: { device: 'webgpu', dtype: 'fp16' },
-          label: 'Depth Anything V3 Small (WebGPU)',
-          sizeHint: '~53 MB',
-          isDA3: true,
-          isInverseDepth: false,
-          maxSide: 392
-        });
+      // 1) Optional High-Accuracy DA3 Base tier (sharper walls/edges & better linearity)
+      if(useTier === 'base'){
+        if(hasWebGPU){
+          candidates.push(
+            {
+              modelId: ON_DEVICE_DA3_BASE,
+              opts: { device: 'webgpu', dtype: 'fp16' },
+              label: 'DA3 Base (WebGPU FP16)',
+              sizeHint: '~200 MB',
+              isDA3: true,
+              isInverseDepth: false,
+              maxSide: 504
+            },
+            {
+              modelId: ON_DEVICE_DA3_BASE,
+              opts: { device: 'webgpu', dtype: 'fp32', use_external_data_format: true },
+              label: 'DA3 Base (WebGPU FP32)',
+              sizeHint: '~390 MB',
+              isDA3: true,
+              isInverseDepth: false,
+              maxSide: 504
+            }
+          );
+        }
+        candidates.push(
+          {
+            modelId: ON_DEVICE_DA3_BASE,
+            opts: { device: 'wasm', dtype: 'q8' },
+            label: 'DA3 Base (WASM Q8)',
+            sizeHint: '~110 MB',
+            isDA3: true,
+            isInverseDepth: false,
+            maxSide: 448
+          }
+        );
       }
+
+      // 2) Official DA3 Small FP16 on WebGPU at full native 504px resolution
+      if(hasWebGPU){
+        candidates.push(
+          {
+            modelId: ON_DEVICE_DA3_OFFICIAL,
+            opts: { device: 'webgpu', dtype: 'fp16' },
+            label: 'DA3 Small (WebGPU FP16)',
+            sizeHint: '~53 MB',
+            isDA3: true,
+            isInverseDepth: false,
+            maxSide: 504
+          },
+          {
+            modelId: ON_DEVICE_DA3_OFFICIAL,
+            opts: { device: 'webgpu', dtype: 'fp32', use_external_data_format: true },
+            label: 'DA3 Small (WebGPU FP32)',
+            sizeHint: '~105 MB',
+            isDA3: true,
+            isInverseDepth: false,
+            maxSide: 504
+          }
+        );
+      }
+
+      // 3) Fast, compact 8-bit quantized DA3 Small for WASM (448px = 32x14, much sharper than 336px!)
       candidates.push(
         {
-          modelId: ON_DEVICE_DA3_MODEL,
+          modelId: ON_DEVICE_DA3_Q8,
           opts: { device: 'wasm', dtype: 'q8' },
-          label: 'Depth Anything V3 Small (WASM 8-bit)',
+          label: 'DA3 Small (WASM Q8)',
           sizeHint: '~29 MB',
           isDA3: true,
           isInverseDepth: false,
-          maxSide: 336
+          maxSide: 448
         },
         {
-          modelId: ON_DEVICE_DA3_MODEL,
+          modelId: ON_DEVICE_DA3_Q8,
           opts: { device: 'wasm' },
-          label: 'Depth Anything V3 Small (WASM)',
+          label: 'DA3 Small (WASM)',
           sizeHint: '~29 MB',
           isDA3: true,
           isInverseDepth: false,
-          maxSide: 336
+          maxSide: 448
         },
         {
-          modelId: ON_DEVICE_DA3_FALLBACK,
-          opts: { device: hasWebGPU ? 'webgpu' : 'wasm', dtype: 'fp32', use_external_data_format: true },
-          label: 'Depth Anything V3 Small (FP32)',
+          modelId: ON_DEVICE_DA3_OFFICIAL,
+          opts: { device: 'wasm', dtype: 'q8' },
+          label: 'DA3 Small Official (WASM Q8)',
+          sizeHint: '~30 MB',
+          isDA3: true,
+          isInverseDepth: false,
+          maxSide: 448
+        },
+        {
+          modelId: ON_DEVICE_DA3_OFFICIAL,
+          opts: { device: 'wasm', dtype: 'fp32', use_external_data_format: true },
+          label: 'DA3 Small (WASM FP32)',
           sizeHint: '~105 MB',
           isDA3: true,
           isInverseDepth: false,
-          maxSide: hasWebGPU ? 392 : 308
+          maxSide: 392
         },
         {
           modelId: ON_DEVICE_DA2_FALLBACK,
           opts: { device: hasWebGPU ? 'webgpu' : 'wasm', dtype: hasWebGPU ? 'fp16' : 'q8' },
-          label: 'Depth Anything V2 Small (Fallback)',
+          label: 'DA2 Small (Fallback)',
           sizeHint: hasWebGPU ? '~50 MB' : '~27 MB',
           isDA3: false,
           isInverseDepth: true,
-          maxSide: 336
+          maxSide: 448
         }
       );
 
@@ -728,7 +871,6 @@ async function getLocalDepthEngine(onProgress){
           const model = await Loader.from_pretrained(cand.modelId, opts);
           activeLocalBackendLabel = cand.label;
 
-          // Inspect ONNX session input name & expected rank (DA3 uses 5D [1,1,3,H,W], DA2 uses 4D [1,3,H,W])
           const session = model && model.sessions && (model.sessions.model || Object.values(model.sessions)[0]);
           const inputName = (session && session.inputNames && session.inputNames[0]) || 'pixel_values';
           let expectedRank = cand.isDA3 ? 5 : 4;
@@ -756,26 +898,64 @@ async function getLocalDepthEngine(onProgress){
       }
       throw lastErr || new Error('Failed to load on-device depth model');
     })().catch(err => {
-      localDepthEnginePromise = null;
+      delete localDepthEnginePromises[useTier];
       throw err;
     });
   }
-  return localDepthEnginePromise;
+  return localDepthEnginePromises[useTier];
 }
 
-/* ---- De-canonicalize Depth Anything V3 Output using Phone EXIF 35mm Focal Length ---- */
-function buildMetricDepthFromOutput(rawDepthArr, width, height, focal35mm, isInverseDepth, backendLabel){
+/* ---- Build Anisotropic Metric-Ready Depth Map using Exact CIPA 35mm Diagonal Intrinsics / DA3 Intrinsics ---- */
+function buildMetricDepthFromOutput(rawDepthArr, width, height, natW, natH, focal35mm, lensOverrideMm, predictedIntrinsics, confidenceArr, isInverseDepth, backendLabel){
   const n = width * height;
-  // Automatically use phone camera EXIF 35mm focal length; fallback to 26mm standard mobile lens if EXIF is missing
-  const hasExifFocal = !!(focal35mm && focal35mm >= 12 && focal35mm <= 200);
-  const f35 = hasExifFocal ? focal35mm : 26;
-  const focalPx = (f35 / 36.0) * Math.max(width, height);
+  const origW = natW || width;
+  const origH = natH || height;
+  const origDiag = Math.hypot(origW, origH);
 
+  let fx = 0, fy = 0, cx = width * 0.5, cy = height * 0.5;
+  let f35Used = 26;
+  let focalSource = 'default';
+
+  const hasOverride = !!(lensOverrideMm && lensOverrideMm >= 10 && lensOverrideMm <= 240);
+  const hasExif = !!(focal35mm && focal35mm >= 10 && focal35mm <= 240);
+
+  if(hasOverride){
+    f35Used = lensOverrideMm;
+    const fOrigPx = (f35Used / 43.266615) * origDiag;
+    fx = fOrigPx * (width / origW);
+    fy = fOrigPx * (height / origH);
+    focalSource = 'manual';
+  } else if(hasExif){
+    f35Used = focal35mm;
+    const fOrigPx = (f35Used / 43.266615) * origDiag;
+    fx = fOrigPx * (width / origW);
+    fy = fOrigPx * (height / origH);
+    focalSource = 'EXIF';
+  } else if(predictedIntrinsics && predictedIntrinsics.fx > width * 0.3 && predictedIntrinsics.fx < width * 3.5){
+    // Use Depth Anything V3's own learned camera intrinsics when photo EXIF was stripped (e.g. WhatsApp)
+    fx = predictedIntrinsics.fx;
+    fy = (predictedIntrinsics.fy > height * 0.3 && predictedIntrinsics.fy < height * 3.5)
+      ? predictedIntrinsics.fy
+      : fx * (height / origH) / (width / origW);
+    if(predictedIntrinsics.cx > width * 0.25 && predictedIntrinsics.cx < width * 0.75) cx = predictedIntrinsics.cx;
+    if(predictedIntrinsics.cy > height * 0.25 && predictedIntrinsics.cy < height * 0.75) cy = predictedIntrinsics.cy;
+    const fOrigEst = 0.5 * (fx * (origW / width) + fy * (origH / height));
+    f35Used = clamp((fOrigEst / origDiag) * 43.266615, 10, 200);
+    focalSource = 'AI-K';
+  } else {
+    f35Used = 26;
+    const fOrigPx = (f35Used / 43.266615) * origDiag;
+    fx = fOrigPx * (width / origW);
+    fy = fOrigPx * (height / origH);
+    focalSource = 'default';
+  }
+
+  const focalMeanPx = 0.5 * (fx + fy);
   const depthMeters = new Float32Array(n);
   let minD = Infinity, maxD = -Infinity;
 
   if(isInverseDepth){
-    // Fallback for Depth Anything V2 inverse relative depth (larger raw value = nearer)
+    // Depth Anything V2 inverse relative depth (larger raw = nearer)
     let rawMin = Infinity, rawMax = -Infinity;
     for(let i = 0; i < n; i++){
       const v = rawDepthArr[i];
@@ -788,42 +968,71 @@ function buildMetricDepthFromOutput(rawDepthArr, width, height, focal35mm, isInv
     for(let i = 0; i < n; i++){
       const v = Number.isFinite(rawDepthArr[i]) ? rawDepthArr[i] : rawMin;
       const normInv = clamp((v - rawMin) / span, 0, 1);
-      // Map normalized inverse depth to realistic indoor range (~0.45m near to ~6.0m far)
       const z = 1.0 / (0.1667 + normInv * 2.05);
       depthMeters[i] = z;
       if(z < minD) minD = z;
       if(z > maxD) maxD = z;
     }
   } else {
-    // Depth Anything V3 canonical depth -> metric depth de-canonicalization:
-    //   Z_metric = Z_da3 * (focal_px / 300)
-    // De-canonicalizes canonical camera depth (f_canon = 300px) to your phone's actual lens focal length.
-    const focalScale = focalPx / 300.0;
+    // Depth Anything V3 direct depth output (larger = farther, smaller = closer)
+    // Apply canonical focal de-canonicalization Z = raw * (f_px / 300), preserving true 3D projective ratios.
+    const focalScale = focalMeanPx / 300.0;
     for(let i = 0; i < n; i++){
       const raw = rawDepthArr[i];
-      const z = (Number.isFinite(raw) && raw > 0) ? clamp(raw * focalScale, 0.15, 25.0) : 2.0;
+      const z = (Number.isFinite(raw) && raw > 0) ? clamp(raw * focalScale, 0.12, 30.0) : 2.0;
       depthMeters[i] = z;
       if(z < minD) minD = z;
       if(z > maxD) maxD = z;
     }
   }
 
+  const conf = (confidenceArr && confidenceArr.length === n) ? Float32Array.from(confidenceArr) : null;
+  const focalTag = focalSource === 'EXIF' ? ' EXIF' : (focalSource === 'AI-K' ? ' AI-K' : (focalSource === 'manual' ? ' Manual' : ''));
   return {
     depthMeters,
+    confidence: conf,
     width,
     height,
-    focal_length_px: focalPx,
-    focal35mmUsed: f35,
-    hasExifFocal,
+    natW: origW,
+    natH: origH,
+    fx,
+    fy,
+    cx,
+    cy,
+    focal_length_px: focalMeanPx,
+    focal35mmUsed: f35Used,
+    hasExifFocal: focalSource === 'EXIF',
+    focalSource,
     min_depth: minD,
     max_depth: maxD,
-    source: `${backendLabel || activeLocalBackendLabel} · ${Math.round(f35)}mm${hasExifFocal ? ' EXIF' : ''}`
+    source: `${backendLabel || activeLocalBackendLabel} · ${width}×${height} · ${Math.round(f35Used)}mm${focalTag}`
   };
 }
 
+function extractPredictedIntrinsics(outputs){
+  if(!outputs) return null;
+  const cand = outputs.intrinsics || outputs.predicted_intrinsics || outputs.camera_intrinsics ||
+    Object.entries(outputs).find(([k, v]) => /intrinsic/i.test(k) && v && v.data && v.data.length >= 9)?.[1];
+  if(!cand || !cand.data || cand.data.length < 9) return null;
+  const d = cand.data;
+  // Standard 3x3 pinhole matrix K = [fx, 0, cx; 0, fy, cy; 0, 0, 1]
+  const fx = Number(d[0]), cx = Number(d[2]), fy = Number(d[4]), cy = Number(d[5]);
+  if(Number.isFinite(fx) && Number.isFinite(fy) && fx > 10 && fy > 10){
+    return { fx, fy, cx, cy };
+  }
+  return null;
+}
+
+function extractConfidenceMap(outputs, expectedLen){
+  if(!outputs) return null;
+  const cand = outputs.confidence || outputs.predicted_depth_confidence || outputs.depth_conf ||
+    Object.entries(outputs).find(([k, v]) => /conf/i.test(k) && v && v.data && v.data.length === expectedLen)?.[1];
+  return (cand && cand.data && cand.data.length === expectedLen) ? cand.data : null;
+}
+
 async function runOnDeviceDepthEstimation(it, onProgress){
-  const engine = await getLocalDepthEngine(onProgress);
-  if(onProgress) onProgress(96, 'Estimating room 3D depth...');
+  const engine = await getLocalDepthEngine(onProgress, selectedDa3Tier);
+  if(onProgress) onProgress(96, `Estimating 3D depth (${engine.maxSide}px)...`);
 
   const prep = await preprocessPhotoForDepthModel(it.photo, engine.maxSide);
   const dims = engine.expectedRank === 5
@@ -835,7 +1044,6 @@ async function runOnDeviceDepthEstimation(it, onProgress){
     const inputTensor = new engine.tf.Tensor('float32', prep.floatData, dims);
     outputs = await engine.model({ [engine.inputName]: inputTensor });
   }catch(runErr){
-    // If ONNX session expected alternate tensor rank (4D vs 5D), retry cleanly with alternate rank
     const altDims = dims.length === 5
       ? [1, 3, prep.height, prep.width]
       : [1, 1, 3, prep.height, prep.width];
@@ -845,18 +1053,25 @@ async function runOnDeviceDepthEstimation(it, onProgress){
   }
 
   const pred = (outputs && (outputs.predicted_depth || outputs.depth)) ||
-    (outputs && Object.values(outputs).find(v => v && v.data && v.dims));
+    (outputs && Object.values(outputs).find(v => v && v.data && v.dims && v.dims.length >= 2 && v.dims[v.dims.length - 1] >= 64));
   if(!pred || !pred.data || !pred.dims){
     throw new Error('Unexpected depth model tensor output');
   }
   const outDims = pred.dims;
   const h = outDims[outDims.length - 2];
   const w = outDims[outDims.length - 1];
+  const predIntrinsics = extractPredictedIntrinsics(outputs);
+  const confData = extractConfidenceMap(outputs, w * h);
   const parsed = buildMetricDepthFromOutput(
     pred.data,
     w,
     h,
+    prep.natW,
+    prep.natH,
     it.focal35mm,
+    it.lensOverrideMm,
+    predIntrinsics,
+    confData,
     engine.isInverseDepth,
     engine.label
   );
@@ -902,8 +1117,13 @@ async function runCloudDepthPro(it, onProgress){
   if(onProgress) onProgress(100, 'Depth Pro map ready!');
   return {
     depthMeters,
+    confidence: null,
     width: data.width,
     height: data.height,
+    fx: data.focal_length_px,
+    fy: data.focal_length_px,
+    cx: data.width * 0.5,
+    cy: data.height * 0.5,
     focal_length_px: data.focal_length_px,
     min_depth: data.min_depth,
     max_depth: data.max_depth,
@@ -931,101 +1151,284 @@ async function fetchOrGetDepthMap(it, onProgress){
   return parsed;
 }
 
-/* Sample 3x3 median depth in meters around (u, v) to reject sharp edge noise */
-function getMedianDepthMeters(depthData, u, v){
+/* Sub-pixel bilinear sample of depth in meters */
+function sampleDepthBilinear(depthData, u, v){
   const { depthMeters, width, height } = depthData;
-  const samples = [];
-  const x0 = Math.round(u), y0 = Math.round(v);
-  for(let dy = -1; dy <= 1; dy++){
-    for(let dx = -1; dx <= 1; dx++){
-      const x = Math.min(Math.max(x0 + dx, 0), width - 1);
-      const y = Math.min(Math.max(y0 + dy, 0), height - 1);
-      samples.push(depthMeters[y * width + x]);
-    }
-  }
-  samples.sort((a, b) => a - b);
-  return samples[Math.floor(samples.length / 2)];
+  const uc = clamp(u, 0, width - 1);
+  const vc = clamp(v, 0, height - 1);
+  const x0 = Math.floor(uc), y0 = Math.floor(vc);
+  const x1 = Math.min(x0 + 1, width - 1);
+  const y1 = Math.min(y0 + 1, height - 1);
+  const tx = uc - x0, ty = vc - y0;
+  const z00 = depthMeters[y0 * width + x0];
+  const z10 = depthMeters[y0 * width + x1];
+  const z01 = depthMeters[y1 * width + x0];
+  const z11 = depthMeters[y1 * width + x1];
+  return (z00 * (1 - tx) + z10 * tx) * (1 - ty) + (z01 * (1 - tx) + z11 * tx) * ty;
 }
 
-/* Pinhole camera 2D-to-3D unprojection */
-function unproject3D(u, v, z, width, height, focalPx){
-  const cx = width / 2;
-  const cy = height / 2;
+/* Robust trimmed 5x5 patch depth sampler with edge-cliff foreground preference */
+function sampleRobustPatchDepth(depthData, u, v, preferForeground = false){
+  const { depthMeters, confidence, width, height } = depthData;
+  const x0 = Math.round(u), y0 = Math.round(v);
+  const items = [];
+  for(let dy = -2; dy <= 2; dy++){
+    for(let dx = -2; dx <= 2; dx++){
+      const x = clamp(x0 + dx, 0, width - 1);
+      const y = clamp(y0 + dy, 0, height - 1);
+      const idx = y * width + x;
+      const z = depthMeters[idx];
+      if(!Number.isFinite(z) || z <= 0) continue;
+      const spatialW = Math.exp(-(dx * dx + dy * dy) / 3.2);
+      const confW = confidence ? Math.max(0.1, confidence[idx]) : 1.0;
+      items.push({ z, w: spatialW * confW });
+    }
+  }
+  if(!items.length) return sampleDepthBilinear(depthData, u, v);
+  items.sort((a, b) => a.z - b.z);
+
+  const p20 = items[Math.floor(items.length * 0.20)].z;
+  const p50 = items[Math.floor(items.length * 0.50)].z;
+  const p80 = items[Math.floor(items.length * 0.80)].z;
+  const hasCliff = (p80 - p20) > p50 * 0.14;
+
+  // If endpoint sits on a foreground/background cliff (e.g. door jamb next to hallway), prefer foreground cluster
+  if(preferForeground && hasCliff){
+    return items[Math.floor(items.length * 0.30)].z;
+  }
+
+  // Weighted trimmed mean across the central 60% (rejects extreme edge spikes)
+  const lo = Math.floor(items.length * 0.20);
+  const hi = Math.max(lo + 1, Math.ceil(items.length * 0.80));
+  let sumZ = 0, sumW = 0;
+  for(let i = lo; i < hi; i++){
+    sumZ += items[i].z * items[i].w;
+    sumW += items[i].w;
+  }
+  return sumW > 0 ? (sumZ / sumW) : p50;
+}
+
+/* Sample 3x3/5x5 robust depth in meters around (u, v) */
+function getMedianDepthMeters(depthData, u, v){
+  return sampleRobustPatchDepth(depthData, u, v, false);
+}
+
+/* Anisotropic pinhole camera 2D-to-3D unprojection (eliminates 14-px ViT snap aspect distortion) */
+function unproject3D(u, v, z, depthData){
+  const fx = depthData.fx || depthData.focal_length_px;
+  const fy = depthData.fy || depthData.focal_length_px;
+  const cx = Number.isFinite(depthData.cx) ? depthData.cx : depthData.width * 0.5;
+  const cy = Number.isFinite(depthData.cy) ? depthData.cy : depthData.height * 0.5;
   return {
-    x: ((u - cx) * z) / focalPx,
-    y: ((v - cy) * z) / focalPx,
+    x: ((u - cx) * z) / fx,
+    y: ((v - cy) * z) / fy,
     z
   };
 }
 
-/* Get raw 3D displacement vector (in inches) between a dimension line's two endpoints */
-function getLine3DDeltaInches(d, depthData){
+/* Projective-Linear 1/Z(s) Line-Segment Depth Estimator:
+   Along any straight 3D segment on a continuous surface (wall, floor, tile, door, handrail),
+   1/Z(s) is mathematically linear in 2D image parameter s ∈ [0, 1].
+   Fitting a robust Theil-Sen line to 1/Z(s) across 25 samples rejects single-pixel endpoint cliff noise,
+   while automatically detecting open gaps (e.g., open doorway width) and snapping to foreground jambs. */
+function estimateSegmentEndpointDepths(d, depthData){
   const u1 = d.x1f * (depthData.width - 1);
   const v1 = d.y1f * (depthData.height - 1);
   const u2 = d.x2f * (depthData.width - 1);
   const v2 = d.y2f * (depthData.height - 1);
 
-  const z1 = getMedianDepthMeters(depthData, u1, v1);
-  const z2 = getMedianDepthMeters(depthData, u2, v2);
+  const z1Raw = sampleRobustPatchDepth(depthData, u1, v1, false);
+  const z2Raw = sampleRobustPatchDepth(depthData, u2, v2, false);
 
-  const p1 = unproject3D(u1, v1, z1, depthData.width, depthData.height, depthData.focal_length_px);
-  const p2 = unproject3D(u2, v2, z2, depthData.width, depthData.height, depthData.focal_length_px);
+  const segPx = Math.hypot(u2 - u1, v2 - v1);
+  if(segPx < 8){
+    return { u1, v1, u2, v2, z1: z1Raw, z2: z2Raw, mode: 'patch' };
+  }
+
+  // Sample 25 points along the interior of the segment (s in [0.04, 0.96])
+  const N = 25;
+  const ss = new Float64Array(N);
+  const invZs = new Float64Array(N);
+  const midZs = [];
+  for(let i = 0; i < N; i++){
+    const s = 0.04 + (0.92 * i) / (N - 1);
+    const u = u1 + (u2 - u1) * s;
+    const v = v1 + (v2 - v1) * s;
+    const z = sampleDepthBilinear(depthData, u, v);
+    ss[i] = s;
+    invZs[i] = 1.0 / Math.max(z, 0.08);
+    if(s >= 0.25 && s <= 0.75) midZs.push(z);
+  }
+  midZs.sort((a, b) => a - b);
+  const zMidMed = midZs[Math.floor(midZs.length / 2)];
+
+  // Detect open air gap (e.g. measuring width across an open doorway where middle sees deep hallway)
+  const z1Fg = sampleRobustPatchDepth(depthData, u1, v1, true);
+  const z2Fg = sampleRobustPatchDepth(depthData, u2, v2, true);
+  const endMaxFg = Math.max(z1Fg, z2Fg);
+  const isOpenGap = zMidMed > endMaxFg * 1.16;
+
+  if(!isOpenGap){
+    // Theil-Sen robust slope for invZ(s) = a + b * s (immune to up to 29% outlier pixels!)
+    const slopes = [];
+    for(let i = 0; i < N - 1; i++){
+      for(let j = i + 1; j < N; j++){
+        const ds = ss[j] - ss[i];
+        if(ds > 0.08){
+          slopes.push((invZs[j] - invZs[i]) / ds);
+        }
+      }
+    }
+    slopes.sort((a, b) => a - b);
+    const slope = slopes[Math.floor(slopes.length / 2)];
+    const intercepts = [];
+    for(let i = 0; i < N; i++){
+      intercepts.push(invZs[i] - slope * ss[i]);
+    }
+    intercepts.sort((a, b) => a - b);
+    const intercept = intercepts[Math.floor(intercepts.length / 2)];
+
+    const invZ0 = intercept;
+    const invZ1 = intercept + slope;
+    if(invZ0 > 0.03 && invZ1 > 0.03){
+      let inliers = 0;
+      for(let i = 0; i < N; i++){
+        const predInv = intercept + slope * ss[i];
+        const relErr = Math.abs(invZs[i] - predInv) / Math.max(predInv, 1e-4);
+        if(relErr <= 0.075) inliers++;
+      }
+      const z1Fit = 1.0 / invZ0;
+      const z2Fit = 1.0 / invZ1;
+      // Accept projective-linear surface fit if >= 72% of interior points lie cleanly on the 3D line
+      if(inliers / N >= 0.72 && z1Fit >= 0.10 && z2Fit >= 0.10 && z1Fit <= 30 && z2Fit <= 30){
+        return { u1, v1, u2, v2, z1: z1Fit, z2: z2Fit, mode: 'surface' };
+      }
+    }
+  }
+
+  // Fallback for open-gap spans (doorways / free air): foreground-consistent endpoints
+  return { u1, v1, u2, v2, z1: z1Fg, z2: z2Fg, mode: isOpenGap ? 'span' : 'patch' };
+}
+
+/* Get raw 3D displacement vector (in inches) with optional affine depth shift (meters) */
+function getLine3DGeometry(d, depthData, depthShiftM = 0.0){
+  const seg = estimateSegmentEndpointDepths(d, depthData);
+  const z1 = Math.max(0.12, seg.z1 + depthShiftM);
+  const z2 = Math.max(0.12, seg.z2 + depthShiftM);
+
+  const p1 = unproject3D(seg.u1, seg.v1, z1, depthData);
+  const p2 = unproject3D(seg.u2, seg.v2, z2, depthData);
 
   const M_TO_IN = 39.3701;
   return {
     dx: (p2.x - p1.x) * M_TO_IN,
     dy: (p2.y - p1.y) * M_TO_IN,
-    dz: (p2.z - p1.z) * M_TO_IN
+    dz: (p2.z - p1.z) * M_TO_IN,
+    z1,
+    z2,
+    zAvg: 0.5 * (z1 + z2),
+    mode: seg.mode
   };
 }
 
-/* Compute calibrated 3D Euclidean distance using Horizontal (kH), Vertical (kV), and Depth (kZ) factors */
-function measureLine3DInches(d, depthData, scaleH = 1.0, scaleV = 1.0){
-  const { dx, dy, dz } = getLine3DDeltaInches(d, depthData);
+/* Compute calibrated 3D Euclidean distance using Horizontal (kH), Vertical (kV), Depth (kZ), and Affine Shift */
+function measureLine3DInches(d, depthData, scaleH = 1.0, scaleV = 1.0, depthShiftM = 0.0){
+  const geom = getLine3DGeometry(d, depthData, depthShiftM);
   const kH = (scaleH > 0 && Number.isFinite(scaleH)) ? scaleH : 1.0;
   const kV = (scaleV > 0 && Number.isFinite(scaleV)) ? scaleV : 1.0;
   const kZ = Math.sqrt(kH * kV);
-  return Math.hypot(dx * kH, dy * kV, dz * kZ);
+  return Math.hypot(geom.dx * kH, geom.dy * kV, geom.dz * kZ);
 }
 
-/* Solve Horizontal (kH) & Vertical (kV) 3D calibration factors from plotted H/V reference lines */
+/* Physically Grounded Dual-Axis (H + V) + Affine Depth Shift Calibration Solver:
+   - Single axis: exact isotropic global 3D scale s0
+   - Dual axis at different depths: solves regularized affine depth shift b + global scale s0 (corrects monocular depth shift!)
+   - Dual axis residual polish: bounded anisotropic ratio (clamped to [0.78, 1.28]) prevents instability on angled walls */
 function solveDualAxis3DScales(calH, calV, depthData){
   const hasH = !!(calH && calH.realLengthInches > 0);
   const hasV = !!(calV && calV.realLengthInches > 0);
   if(!hasH && !hasV){
-    return { scaleH: 1.0, scaleV: 1.0, calibrated: false, mode: 'none' };
+    return { scaleH: 1.0, scaleV: 1.0, depthShift: 0.0, agreementPct: null, calibrated: false, mode: 'none' };
   }
 
-  const rawH = hasH ? measureLine3DInches(calH, depthData, 1.0, 1.0) : 0;
-  const rawV = hasV ? measureLine3DInches(calV, depthData, 1.0, 1.0) : 0;
+  const gH = hasH ? getLine3DGeometry(calH, depthData, 0.0) : null;
+  const gV = hasV ? getLine3DGeometry(calV, depthData, 0.0) : null;
+  const rawH = gH ? Math.hypot(gH.dx, gH.dy, gH.dz) : 0;
+  const rawV = gV ? Math.hypot(gV.dx, gV.dy, gV.dz) : 0;
 
   if(hasH && hasV && rawH > 1e-4 && rawV > 1e-4){
-    let sH = clamp(calH.realLengthInches / rawH, 0.05, 25.0);
-    let sV = clamp(calV.realLengthInches / rawV, 0.05, 25.0);
-    for(let iter = 0; iter < 14; iter++){
-      const estH = measureLine3DInches(calH, depthData, sH, sV);
-      if(estH > 1e-6){
-        sH = clamp(sH * Math.pow(calH.realLengthInches / estH, 0.7), 0.05, 25.0);
-      }
-      const estV = measureLine3DInches(calV, depthData, sH, sV);
-      if(estV > 1e-6){
-        sV = clamp(sV * Math.pow(calV.realLengthInches / estV, 0.7), 0.05, 25.0);
+    let bestShift = 0.0;
+    const minEndZ = Math.min(gH.z1, gH.z2, gV.z1, gV.z2);
+    const depthSep = Math.abs(gH.zAvg - gV.zAvg) / Math.max(Math.min(gH.zAvg, gV.zAvg), 0.15);
+
+    // If H and V calibration lines sit at meaningfully different depths, solve regularized affine depth shift b
+    if(depthSep > 0.18){
+      const loShift = -0.45 * minEndZ;
+      const hiShift = 0.75 * minEndZ;
+      let bestLoss = Infinity;
+      for(let step = 0; step <= 48; step++){
+        const b = loShift + ((hiShift - loShift) * step) / 48;
+        const lH = measureLine3DInches(calH, depthData, 1.0, 1.0, b);
+        const lV = measureLine3DInches(calV, depthData, 1.0, 1.0, b);
+        if(lH <= 1e-4 || lV <= 1e-4) continue;
+        const rH = calH.realLengthInches / lH;
+        const rV = calV.realLengthInches / lV;
+        const logRatioDiff = Math.log(rH / rV);
+        const reg = 0.04 * Math.pow(b / Math.max(minEndZ, 0.2), 2);
+        const loss = logRatioDiff * logRatioDiff + reg;
+        if(loss < bestLoss){
+          bestLoss = loss;
+          bestShift = b;
+        }
       }
     }
-    return { scaleH: sH, scaleV: sV, calibrated: true, mode: 'dual' };
+
+    const lenH0 = measureLine3DInches(calH, depthData, 1.0, 1.0, bestShift);
+    const lenV0 = measureLine3DInches(calV, depthData, 1.0, 1.0, bestShift);
+    const rH0 = clamp(calH.realLengthInches / Math.max(lenH0, 1e-5), 0.05, 25.0);
+    const rV0 = clamp(calV.realLengthInches / Math.max(lenV0, 1e-5), 0.05, 25.0);
+
+    // Agreement score before anisotropic polish tells the user how consistent H & V are in 3D
+    const agreementPct = Math.round(clamp((1.0 - Math.abs(rH0 - rV0) / Math.max(rH0, rV0)) * 100, 0, 100));
+
+    // Start from isotropic geometric mean scale, then gently refine sH/sV within physically plausible ratio [0.78, 1.28]
+    const sGlobal = Math.sqrt(rH0 * rV0);
+    let sH = sGlobal;
+    let sV = sGlobal;
+    for(let iter = 0; iter < 12; iter++){
+      const estH = measureLine3DInches(calH, depthData, sH, sV, bestShift);
+      if(estH > 1e-6){
+        sH = clamp(sH * Math.pow(calH.realLengthInches / estH, 0.5), sGlobal * 0.85, sGlobal * 1.18);
+      }
+      const estV = measureLine3DInches(calV, depthData, sH, sV, bestShift);
+      if(estV > 1e-6){
+        sV = clamp(sV * Math.pow(calV.realLengthInches / estV, 0.5), sGlobal * 0.85, sGlobal * 1.18);
+      }
+      const ratio = sH / Math.max(sV, 1e-6);
+      if(ratio > 1.28){
+        const mid = Math.sqrt(sH * sV);
+        sH = mid * Math.sqrt(1.28);
+        sV = mid / Math.sqrt(1.28);
+      } else if(ratio < 0.78){
+        const mid = Math.sqrt(sH * sV);
+        sH = mid * Math.sqrt(0.78);
+        sV = mid / Math.sqrt(0.78);
+      }
+    }
+    return { scaleH: sH, scaleV: sV, depthShift: bestShift, agreementPct, calibrated: true, mode: 'dual' };
   }
 
   if(hasH && rawH > 1e-4){
     const s = clamp(calH.realLengthInches / rawH, 0.05, 25.0);
-    return { scaleH: s, scaleV: s, calibrated: true, mode: 'H' };
+    return { scaleH: s, scaleV: s, depthShift: 0.0, agreementPct: null, calibrated: true, mode: 'H' };
   }
 
   if(hasV && rawV > 1e-4){
     const s = clamp(calV.realLengthInches / rawV, 0.05, 25.0);
-    return { scaleH: s, scaleV: s, calibrated: true, mode: 'V' };
+    return { scaleH: s, scaleV: s, depthShift: 0.0, agreementPct: null, calibrated: true, mode: 'V' };
   }
 
-  return { scaleH: 1.0, scaleV: 1.0, calibrated: false, mode: 'none' };
+  return { scaleH: 1.0, scaleV: 1.0, depthShift: 0.0, agreementPct: null, calibrated: false, mode: 'none' };
 }
 
 function getCalLine(it, axis){
@@ -1037,7 +1440,8 @@ function getItem3DScales(it){
   const fallback = (it && it.depthScaleFactor > 0) ? it.depthScaleFactor : 1.0;
   return {
     kH: (it && it.depthScaleH > 0) ? it.depthScaleH : fallback,
-    kV: (it && it.depthScaleV > 0) ? it.depthScaleV : fallback
+    kV: (it && it.depthScaleV > 0) ? it.depthScaleV : fallback,
+    depthShift: (it && Number.isFinite(it.depthShift)) ? it.depthShift : 0.0
   };
 }
 
@@ -1094,13 +1498,27 @@ function updateDimStatusDisplay(){
   const hasV = !!(calV && calV.realLengthInches > 0);
 
   let calStr = 'Uncalibrated';
-  if(hasH && hasV) calStr = 'H+V calibrated';
+  if(hasH && hasV){
+    calStr = Number.isFinite(it.depthCalAgreement) ? `H+V cal (${it.depthCalAgreement}% match)` : 'H+V calibrated';
+  }
   else if(hasH) calStr = 'H calibrated';
   else if(hasV) calStr = 'V calibrated';
 
-  const lensStr = it.focal35mm ? `${Math.round(it.focal35mm)}mm EXIF` : '26mm lens';
+  const depthData = depthMapCache.get(getPhotoCacheKey(it));
+  let lensStr = it.lensOverrideMm
+    ? `${Math.round(it.lensOverrideMm)}mm manual`
+    : (it.focal35mm ? `${Math.round(it.focal35mm)}mm EXIF` : (depthData ? `${Math.round(depthData.focal35mmUsed || 26)}mm ${depthData.focalSource || 'lens'}` : '26mm lens'));
+  let depthHint = '';
+  if(depthData && d){
+    const { kH, kV, depthShift } = getItem3DScales(it);
+    const geom = getLine3DGeometry(d, depthData, depthShift);
+    const sZ = Math.sqrt(kH * kV);
+    const z1m = (geom.z1 * sZ).toFixed(2);
+    const z2m = (geom.z2 * sZ).toFixed(2);
+    depthHint = ` · ${geom.mode} ${z1m}m→${z2m}m`;
+  }
   const roleStr = d && d.calAxis === 'H' ? 'Horizontal ref' : (d && d.calAxis === 'V' ? 'Vertical ref' : 'Dimension line');
-  el.textContent = `${roleStr} · ${calStr} · ${lensStr}`;
+  el.textContent = `${roleStr} · ${calStr} · ${lensStr}${depthHint}`;
 }
 
 function refreshCalibrationAndEstimates(it){
@@ -1123,6 +1541,8 @@ function refreshCalibrationAndEstimates(it){
     const solved = solveDualAxis3DScales(validH ? calH : null, validV ? calV : null, depthData);
     it.depthScaleH = solved.scaleH;
     it.depthScaleV = solved.scaleV;
+    it.depthShift = solved.depthShift || 0.0;
+    it.depthCalAgreement = solved.agreementPct;
     it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
     it.depthCalibrated = solved.calibrated;
     it.depthCalMode = solved.mode;
@@ -1131,7 +1551,7 @@ function refreshCalibrationAndEstimates(it){
       if(line.calAxis !== 'H' && line.calAxis !== 'V'){
         const isAutoLabel = !line.label || /\((3D|2D|AI)/.test(line.label) || line.label.includes('est.');
         if(isAutoLabel && line.label !== 'tap AI 3D est.'){
-          const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV);
+          const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV, solved.depthShift || 0.0);
           line.realLengthInches = est;
           line.label = est.toFixed(1) + (solved.calibrated ? '" (3D AI)' : '" (3D est.)');
           updateDimDOM(line);
@@ -1142,6 +1562,8 @@ function refreshCalibrationAndEstimates(it){
     if(!validH && !validV){
       it.depthScaleH = 1.0;
       it.depthScaleV = 1.0;
+      it.depthShift = 0.0;
+      it.depthCalAgreement = null;
       it.depthScaleFactor = 1.0;
       it.depthCalibrated = false;
       it.depthCalMode = 'none';
@@ -1176,10 +1598,11 @@ function recalcDimAfterMove(it, d){
   const cacheKey = getPhotoCacheKey(it);
   const depthData = depthMapCache.get(cacheKey);
   if(depthData){
-    const { kH, kV } = getItem3DScales(it);
-    const est = measureLine3DInches(d, depthData, kH, kV);
+    const { kH, kV, depthShift } = getItem3DScales(it);
+    const est = measureLine3DInches(d, depthData, kH, kV, depthShift);
     d.realLengthInches = est;
     d.label = est.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
+    updateDimStatusDisplay();
   } else {
     const est2D = measureLine2DInches(it, d);
     if(est2D !== null){
@@ -1231,7 +1654,6 @@ function drawDepthHeatmapToCanvas(canvas, depthData){
   const imgData = ctx.createImageData(w, h);
   const pixels = imgData.data;
 
-  // Subsample up to 4096 pixels to compute robust 2nd & 98th percentile depth bounds (prevents outlier washout)
   const stride = Math.max(1, Math.floor(n / 4096));
   const sampleVals = [];
   for(let i = 0; i < n; i += stride){
@@ -1248,7 +1670,6 @@ function drawDepthHeatmapToCanvas(canvas, depthData){
 
   for(let i = 0; i < n; i++){
     const z = depthData.depthMeters[i];
-    // Logarithmic mapping gives clear visual separation across both near furniture and far walls
     const t = clamp(1.0 - (Math.log(Math.max(z, 0.05)) - logNear) / logSpan, 0, 1);
     const rgb = sampleDepthColor(t);
     const idx = i * 4;
@@ -1303,9 +1724,9 @@ function updateStageDepthOverlay(depthData){
     const minM = depthData.min_depth.toFixed(1);
     const maxM = depthData.max_depth.toFixed(1);
     const focalStr = depthData.focal35mmUsed
-      ? `${Math.round(depthData.focal35mmUsed)}mm${depthData.hasExifFocal ? ' EXIF' : ''}`
+      ? `${Math.round(depthData.focal35mmUsed)}mm${depthData.focalSource && depthData.focalSource !== 'default' ? ' ' + depthData.focalSource : ''}`
       : 'Depth Pro';
-    info.textContent = `${minM}m–${maxM}m · ${focalStr}`;
+    info.textContent = `${minM}–${maxM}m · ${depthData.width}px · ${focalStr}`;
   }
   if(btn){
     btn.style.background = 'var(--accent)';
@@ -1693,7 +2114,7 @@ document.getElementById('camBtn').addEventListener('click', ()=>{
 async function optimizeImportedPhoto(file, maxDim = 1600, quality = 0.85){
   let focal35mm = null;
   try{
-    const headerBuf = await file.slice(0, 262144).arrayBuffer();
+    const headerBuf = await file.slice(0, 524288).arrayBuffer();
     focal35mm = extractExifFocal35mm(headerBuf);
   }catch(e){}
 
@@ -1761,6 +2182,7 @@ function setPhoto(dataUrl, focal35mm = null){
   hideStageDepthOverlay();
   it.photo = dataUrl;
   it.focal35mm = focal35mm || null;
+  it.lensOverrideMm = null;
   it.pxPerInch = null;
   it.normUnitsPerInch = null;
   it.normUnitsPerInchH = null;
@@ -1768,6 +2190,8 @@ function setPhoto(dataUrl, focal35mm = null){
   it.depthScaleFactor = 1.0;
   it.depthScaleH = 1.0;
   it.depthScaleV = 1.0;
+  it.depthShift = 0.0;
+  it.depthCalAgreement = null;
   it.depthCalibrated = false;
   it.depthCalMode = 'none';
   if(it.dimensionLines){
@@ -1806,9 +2230,13 @@ const TOOL_DEFS = {
   'handrail-h': {label:'Horizontal handrail', wf:0.35, hf:0.08, is3D:false},
   'handrail-v': {label:'Vertical handrail', wf:0.08, hf:0.35, is3D:false},
   'handrail-fold':{label:'Foldable handrail', wf:0.35, hf:0.35, is3D:true},
-  'ramp-3d':   {label:'3D Ramp', wf:0.40, hf:0.30, is3D:true},
-  'door-fold': {label:'Foldable door', wf:0.24, hf:0.36, is3D:false}
+  'ramp-3d':   {label:'Steel Chequer Ramp', wf:0.46, hf:0.34, is3D:true},
+  'door-fold': {label:'PVC Foldable Door', wf:0.30, hf:0.50, is3D:true}
 };
+
+function isThreeToolType(type){
+  return type === 'ramp-3d' || type === 'handrail-fold' || type === 'door-fold';
+}
 
 function toolIconSVG(type){
   switch(type){
@@ -1852,14 +2280,49 @@ function toolIconSVG(type){
         </defs>
       </svg>`;
     case 'ramp-3d':
-      return `<svg viewBox="0 0 200 120"><path d="M10,110 L190,110 L190,40 L10,110 Z" fill="#9fb5aa" stroke="#5e8870" stroke-width="3"/><text x="50" y="85" fill="#2c3832" font-weight="bold" font-size="14">DIAMOND PLATE RAMP</text></svg>`;
+      return `<svg viewBox="0 0 200 130">
+        <defs>
+          <linearGradient id="steelRampGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e5ebf0"/>
+            <stop offset="48%" stop-color="#bcc5cd"/>
+            <stop offset="100%" stop-color="#8b959e"/>
+          </linearGradient>
+          <linearGradient id="steelSideGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#9ca6af"/>
+            <stop offset="100%" stop-color="#69737c"/>
+          </linearGradient>
+        </defs>
+        <polygon points="16,96 76,30 186,44 128,116" fill="url(#steelRampGrad)" stroke="#5c6670" stroke-width="2.2" stroke-linejoin="round"/>
+        <polygon points="128,116 186,44 186,62 128,120" fill="url(#steelSideGrad)" stroke="#4c555e" stroke-width="1.8" stroke-linejoin="round"/>
+        <g stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.88">
+          <line x1="72" y1="54" x2="88" y2="56"/><line x1="69" y1="59" x2="85" y2="61"/><line x1="66" y1="64" x2="82" y2="66"/>
+          <line x1="114" y1="48" x2="106" y2="58"/><line x1="120" y1="49" x2="112" y2="59"/><line x1="126" y1="50" x2="118" y2="60"/>
+          <line x1="142" y1="58" x2="158" y2="60"/><line x1="139" y1="63" x2="155" y2="65"/><line x1="136" y1="68" x2="152" y2="70"/>
+          <line x1="48" y1="80" x2="40" y2="90"/><line x1="54" y1="81" x2="46" y2="91"/><line x1="60" y1="82" x2="52" y2="92"/>
+          <line x1="88" y1="84" x2="104" y2="86"/><line x1="85" y1="89" x2="101" y2="91"/><line x1="82" y1="94" x2="98" y2="96"/>
+          <line x1="126" y1="82" x2="118" y2="92"/><line x1="132" y1="83" x2="124" y2="93"/><line x1="138" y1="84" x2="130" y2="94"/>
+        </g>
+        <line x1="16" y1="96" x2="128" y2="116" stroke="#f8fafc" stroke-width="2"/>
+      </svg>`;
     case 'door-fold':
-      return `<svg viewBox="0 0 120 180" preserveAspectRatio="none">
-        <rect x="6" y="4" width="108" height="14" fill="#edf4f0" stroke="#5e8870" stroke-width="2"/>
-        <rect x="6" y="162" width="108" height="14" fill="#edf4f0" stroke="#5e8870" stroke-width="2"/>
-        ${[18,30,42,54].map(x=>`<line x1="${x}" y1="18" x2="${x}" y2="162" stroke="#7a9a88" stroke-width="2"/>`).join('')}
-        <line x1="60" y1="18" x2="60" y2="162" stroke="#5e8870" stroke-width="3"/>
-        <path d="M108 82 L70 82 L70 70 L48 92 L70 114 L70 102 L108 102 Z" fill="#4c8c6a" stroke="#3b6d53" stroke-width="1"/>
+      return `<svg viewBox="0 0 120 180">
+        <defs>
+          <linearGradient id="pvcLit" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f7f9fc"/><stop offset="100%" stop-color="#e3e9f0"/></linearGradient>
+          <linearGradient id="pvcShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#cfd7e1"/><stop offset="100%" stop-color="#dde4ec"/></linearGradient>
+        </defs>
+        <rect x="8" y="6" width="104" height="10" rx="2" fill="#e8edf3" stroke="#98a4b2" stroke-width="1.5"/>
+        <rect x="11" y="13" width="98" height="3" fill="#6b7785"/>
+        <polygon points="12,17 25,15 25,172 12,170" fill="url(#pvcLit)" stroke="#b6c0cc" stroke-width="0.9"/>
+        <polygon points="25,15 37,18 37,174 25,172" fill="url(#pvcShade)" stroke="#b6c0cc" stroke-width="0.9"/>
+        <polygon points="37,18 50,15 50,172 37,174" fill="url(#pvcLit)" stroke="#b6c0cc" stroke-width="0.9"/>
+        <polygon points="50,15 62,18 62,174 50,172" fill="url(#pvcShade)" stroke="#b6c0cc" stroke-width="0.9"/>
+        <polygon points="62,18 75,15 75,172 62,174" fill="url(#pvcLit)" stroke="#b6c0cc" stroke-width="0.9"/>
+        <polygon points="75,15 88,18 88,174 75,172" fill="url(#pvcShade)" stroke="#b6c0cc" stroke-width="0.9"/>
+        <rect x="88" y="16" width="9" height="157" rx="1" fill="#f5f8fb" stroke="#9ea9b7" stroke-width="1.1"/>
+        <rect x="97" y="16" width="14" height="157" fill="#3a434d" opacity="0.22"/>
+        <rect x="92" y="76" width="5" height="30" rx="2.5" fill="#ffffff" stroke="#8a96a3" stroke-width="1.3"/>
+        <path d="M95 80 C102 82 102 100 95 102" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M95 80 C102 82 102 100 95 102" fill="none" stroke="#8a96a3" stroke-width="1.2" stroke-linecap="round"/>
       </svg>`;
     default:
       return `<svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" fill="#a4ceb6"/></svg>`;
@@ -1884,11 +2347,16 @@ document.getElementById('addToolBtn').addEventListener('click',()=>{
 function addTool(type){
   const it=currentItem();
   const def=TOOL_DEFS[type];
+  const isDoor = type === 'door-fold';
+  const isRamp = type === 'ramp-3d';
   const newTool = {
     id:uid(), type, xf:0.5, yf:0.5, wf:def.wf, hf:def.hf, scale:1, rotationDeg:0, flipped:false,
-    rampHeight: 0.6, rampLength: 1.2, rampWidth: 1.0, rampWeight: 0.8,
-    viewMode: 'oblique',
-    rampOrientationAngle: 0
+    rampHeight: isDoor ? 1.85 : (isRamp ? 0.36 : 0.6),
+    rampLength: isDoor ? 0.16 : (isRamp ? 1.35 : 1.2),
+    rampWidth:  isDoor ? 1.05 : (isRamp ? 1.70 : 1.0),
+    rampWeight: isDoor ? 0.65 : (isRamp ? 0.85 : 0.8),
+    viewMode: isDoor ? 'front' : 'oblique',
+    rampOrientationAngle: isRamp ? 28 : 0
   };
   it.tools.push(newTool);
   persist();
@@ -2001,12 +2469,548 @@ document.getElementById('stageDepthBtn').addEventListener('click', async ()=>{
 function stage(){ return document.getElementById('photoStage'); }
 
 let sharedThreeRenderer = null;
+let sharedStudioEnvMap = null;
+let cachedChequerPBR = null;
+let cachedPvcPBR = null;
+
 function getSharedThreeRenderer(){
   if(!sharedThreeRenderer){
     sharedThreeRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     sharedThreeRenderer.setPixelRatio(1);
+    sharedThreeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    sharedThreeRenderer.toneMappingExposure = 0.94;
+    sharedThreeRenderer.outputEncoding = THREE.sRGBEncoding;
   }
   return sharedThreeRenderer;
+}
+
+/* Procedural high-contrast indoor room studio environment map so brushed steel shows authentic silver-gray sheen */
+function getStudioEnvMap(renderer){
+  if(sharedStudioEnvMap) return sharedStudioEnvMap;
+  try{
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+
+    // Realistic indoor reflection gradient with darker slate bands so metallic surfaces don't wash out white
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.00, '#dde5ed');
+    grad.addColorStop(0.22, '#adb8c4');
+    grad.addColorStop(0.45, '#68737f');
+    grad.addColorStop(0.55, '#46505a');
+    grad.addColorStop(0.78, '#5a636d');
+    grad.addColorStop(1.00, '#2e353d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Narrow crisp overhead specular light strips for metallic highlights across chequer plate ridges
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(36, 18, 95, 28);
+    ctx.fillRect(255, 16, 125, 32);
+    ctx.fillStyle = 'rgba(240,246,255,0.82)';
+    ctx.fillRect(148, 72, 68, 34);
+    ctx.fillRect(408, 66, 62, 30);
+
+    const envTex = new THREE.CanvasTexture(c);
+    envTex.mapping = THREE.EquirectangularReflectionMapping;
+    envTex.encoding = THREE.sRGBEncoding;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    sharedStudioEnvMap = pmrem.fromEquirectangular(envTex).texture;
+    envTex.dispose();
+    pmrem.dispose();
+  }catch(e){
+    console.warn('PMREM envMap fallback:', e);
+    sharedStudioEnvMap = null;
+  }
+  return sharedStudioEnvMap;
+}
+
+/* Procedural 5-Bar Steel Chequer Plate PBR Texture Set (Albedo + Normal + Roughness)
+   Matches authentic 5-bar willow-leaf / lenticular stainless-steel & aluminum tread plate */
+function getChequerPlatePBR(){
+  if(cachedChequerPBR) return cachedChequerPBR;
+  const N = 512;
+  const height = new Float32Array(N * N);
+
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const rowStreak = new Float32Array(N);
+  for(let y = 0; y < N; y++) rowStreak[y] = (rand() - 0.5) * 0.06;
+
+  // 4 x 4 alternating checkerboard cells, each containing 5 parallel raised lenticular bars
+  const cells = 4;
+  const cellPx = N / cells;
+  for(let py = 0; py < N; py++){
+    const cy = Math.floor(py / cellPx);
+    const ly = (py - cy * cellPx) / cellPx;
+    for(let px = 0; px < N; px++){
+      const cx = Math.floor(px / cellPx);
+      const lx = (px - cx * cellPx) / cellPx;
+
+      const verticalBars = ((cx + cy) & 1) === 1;
+      const u = verticalBars ? ly : lx;
+      const v = verticalBars ? lx : ly;
+
+      let barH = 0.0;
+      const du = (u - 0.5) / 0.41;
+      if(Math.abs(du) < 1.0){
+        const barSpacing = 0.168;
+        const barCenter0 = 0.5 - 2 * barSpacing;
+        const idx = Math.round((v - barCenter0) / barSpacing);
+        if(idx >= 0 && idx < 5){
+          const bc = barCenter0 + idx * barSpacing;
+          const halfW = 0.052 * Math.pow(Math.max(0, 1.0 - du * du), 0.70);
+          const dv = Math.abs(v - bc);
+          if(halfW > 1e-4 && dv < halfW){
+            const prof = 1.0 - (dv / halfW) * (dv / halfW);
+            const endFade = Math.pow(Math.max(0, 1.0 - du * du), 0.30);
+            barH = Math.pow(prof, 0.52) * endFade;
+          }
+        }
+      }
+
+      const grain = rowStreak[py] + (rand() - 0.5) * 0.03;
+      height[py * N + px] = barH + grain * (1.0 - barH * 0.7);
+    }
+  }
+
+  const albCanvas = document.createElement('canvas');
+  const normCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  albCanvas.width = normCanvas.width = roughCanvas.width = N;
+  albCanvas.height = normCanvas.height = roughCanvas.height = N;
+
+  const albCtx = albCanvas.getContext('2d');
+  const normCtx = normCanvas.getContext('2d');
+  const roughCtx = roughCanvas.getContext('2d');
+  const albImg = albCtx.createImageData(N, N);
+  const normImg = normCtx.createImageData(N, N);
+  const roughImg = roughCtx.createImageData(N, N);
+
+  const sampleH = (x, y) => height[((y + N) % N) * N + ((x + N) % N)];
+  const normalStrength = 6.2;
+
+  for(let y = 0; y < N; y++){
+    for(let x = 0; x < N; x++){
+      const h = height[y * N + x];
+      const hL = sampleH(x - 1, y), hR = sampleH(x + 1, y);
+      const hU = sampleH(x, y - 1), hD = sampleH(x, y + 1);
+      const hUL = sampleH(x - 1, y - 1), hUR = sampleH(x + 1, y - 1);
+      const hDL = sampleH(x - 1, y + 1), hDR = sampleH(x + 1, y + 1);
+
+      const dX = (hUR + 2 * hR + hDR - hUL - 2 * hL - hDL) * 0.25 * normalStrength;
+      const dY = (hDL + 2 * hD + hDR - hUL - 2 * hU - hUR) * 0.25 * normalStrength;
+      const nx = -dX, ny = -dY, nz = 1.0;
+      const invLen = 1.0 / Math.hypot(nx, ny, nz);
+
+      const idx = (y * N + x) * 4;
+      normImg.data[idx]     = Math.round((nx * invLen * 0.5 + 0.5) * 255);
+      normImg.data[idx + 1] = Math.round((ny * invLen * 0.5 + 0.5) * 255);
+      normImg.data[idx + 2] = Math.round((nz * invLen * 0.5 + 0.5) * 255);
+      normImg.data[idx + 3] = 255;
+
+      // Rich brushed aluminum/steel silver-gray base (#9ea7b0) with crisp dark AO outline (#48515a) & bright polished bar ridges
+      const gradMag = Math.min(1.0, Math.hypot(dX, dY) * 0.72);
+      const baseTone = 158 + h * 72 - gradMag * 74;
+      albImg.data[idx]     = clamp(Math.round(baseTone - 3), 58, 240);
+      albImg.data[idx + 1] = clamp(Math.round(baseTone),     62, 243);
+      albImg.data[idx + 2] = clamp(Math.round(baseTone + 5), 68, 248);
+      albImg.data[idx + 3] = 255;
+
+      // Glossy metallic ridges (0.16), satin brushed sheet (0.44), darker matte base crevices (0.72)
+      const roughVal = clamp(0.44 - h * 0.28 + gradMag * 0.28, 0.14, 0.78);
+      const rByte = Math.round(roughVal * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rByte;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+
+  albCtx.putImageData(albImg, 0, 0);
+  normCtx.putImageData(normImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  const setupTex = (canvas, isColor) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    if(isColor) tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  };
+
+  cachedChequerPBR = {
+    map: setupTex(albCanvas, true),
+    normalMap: setupTex(normCanvas, false),
+    roughnessMap: setupTex(roughCanvas, false)
+  };
+  return cachedChequerPBR;
+}
+
+/* Procedural Satin White PVC Extruded Panel Texture for Accordion Foldable Door */
+function getPvcDoorPBR(){
+  if(cachedPvcPBR) return cachedPvcPBR;
+  const W = 256, H = 256;
+  const albCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  albCanvas.width = roughCanvas.width = W;
+  albCanvas.height = roughCanvas.height = H;
+  const aCtx = albCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+
+  // Crisp bevel shading at left/right edges of each PVC panel so vertical pleats read with real depth
+  const aGrad = aCtx.createLinearGradient(0, 0, W, 0);
+  aGrad.addColorStop(0.00, '#b8c3d0');
+  aGrad.addColorStop(0.08, '#e1e7ef');
+  aGrad.addColorStop(0.50, '#f3f6fa');
+  aGrad.addColorStop(0.92, '#e1e7ef');
+  aGrad.addColorStop(1.00, '#b8c3d0');
+  aCtx.fillStyle = aGrad;
+  aCtx.fillRect(0, 0, W, H);
+
+  for(let x = 0; x < W; x += 4){
+    aCtx.fillStyle = (x % 8 === 0) ? 'rgba(255,255,255,0.14)' : 'rgba(150,164,180,0.07)';
+    aCtx.fillRect(x, 0, 2, H);
+  }
+
+  const rGrad = rCtx.createLinearGradient(0, 0, W, 0);
+  rGrad.addColorStop(0.00, '#888888');
+  rGrad.addColorStop(0.10, '#505050');
+  rGrad.addColorStop(0.50, '#3a3a3a');
+  rGrad.addColorStop(0.90, '#505050');
+  rGrad.addColorStop(1.00, '#888888');
+  rCtx.fillStyle = rGrad;
+  rCtx.fillRect(0, 0, W, H);
+
+  const map = new THREE.CanvasTexture(albCanvas);
+  map.encoding = THREE.sRGBEncoding;
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  cachedPvcPBR = { map, roughnessMap };
+  return cachedPvcPBR;
+}
+
+/* Build Detailed 3D Steel 5-Bar Chequer Plate Threshold Ramp */
+function buildChequerRampGroup(t, disposables){
+  const group = new THREE.Group();
+  const rw = clamp(t.rampWidth || 1.65, 0.5, 2.8);
+  const rl = clamp(t.rampLength || 1.30, 0.5, 3.0);
+  const rh = clamp(t.rampHeight || 0.36, 0.1, 1.8);
+  const depthScale = clamp(t.rampWeight || 0.85, 0.25, 1.5);
+
+  const halfW = rw * 0.5;
+  const topLip = Math.min(0.16, rl * 0.16);
+  const slopeRun = Math.max(0.25, rl - topLip);
+  const slopeLen = Math.hypot(slopeRun, rh);
+  const slopeAngle = Math.atan2(rh, slopeRun);
+  const plateT = 0.026 * clamp(depthScale, 0.6, 1.35);
+
+  const pbr = getChequerPlatePBR();
+  // Authentic 5-bar tread density clearly readable on mobile & exported report photos
+  const tileScale = 1.25;
+  const deckMap = pbr.map.clone();
+  const deckNorm = pbr.normalMap.clone();
+  const deckRough = pbr.roughnessMap.clone();
+  [deckMap, deckNorm, deckRough].forEach(tx => {
+    tx.needsUpdate = true;
+    tx.repeat.set(rw * tileScale, slopeLen * tileScale);
+    disposables.push(tx);
+  });
+
+  const chequerMat = new THREE.MeshStandardMaterial({
+    map: deckMap,
+    normalMap: deckNorm,
+    normalScale: new THREE.Vector2(2.1, 2.1),
+    roughnessMap: deckRough,
+    roughness: 0.92,
+    metalness: 0.78
+  });
+
+  const brushedSteelMat = new THREE.MeshStandardMaterial({
+    color: 0x8d97a1,
+    roughness: 0.38,
+    metalness: 0.80
+  });
+
+  const edgeBevelMat = new THREE.MeshStandardMaterial({
+    color: 0xb5bfc8,
+    roughness: 0.26,
+    metalness: 0.86
+  });
+  disposables.push(chequerMat, brushedSteelMat, edgeBevelMat);
+
+  // 1) Main Sloped Chequer Plate Deck (oriented along slope from +rl/2 floor edge up to -rl/2 + topLip)
+  const deckGeo = new THREE.BoxGeometry(rw, plateT, slopeLen);
+  const deckMats = [
+    brushedSteelMat, // +X side edge
+    brushedSteelMat, // -X side edge
+    chequerMat,      // +Y top tread surface!
+    brushedSteelMat, // -Y underside
+    edgeBevelMat,    // +Z front ground edge
+    brushedSteelMat  // -Z crest edge
+  ];
+  const deckMesh = new THREE.Mesh(deckGeo, deckMats);
+  const slopeMidZ = (rl * 0.5 + (-rl * 0.5 + topLip)) * 0.5;
+  const slopeMidY = rh * 0.5 - plateT * 0.45 * Math.cos(slopeAngle);
+  deckMesh.position.set(0, slopeMidY, slopeMidZ);
+  deckMesh.rotation.x = slopeAngle;
+  group.add(deckMesh);
+  disposables.push(deckGeo);
+
+  // 2) Top Horizontal Threshold Resting Flange (bent over curb lip)
+  const lipMap = pbr.map.clone();
+  const lipNorm = pbr.normalMap.clone();
+  const lipRough = pbr.roughnessMap.clone();
+  [lipMap, lipNorm, lipRough].forEach(tx => {
+    tx.needsUpdate = true;
+    tx.repeat.set(rw * tileScale, Math.max(0.25, topLip * tileScale));
+    disposables.push(tx);
+  });
+  const lipChequerMat = new THREE.MeshStandardMaterial({
+    map: lipMap,
+    normalMap: lipNorm,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    roughnessMap: lipRough,
+    roughness: 0.92,
+    metalness: 0.86
+  });
+  const lipGeo = new THREE.BoxGeometry(rw, plateT, topLip + 0.015);
+  const lipMesh = new THREE.Mesh(lipGeo, [
+    brushedSteelMat, brushedSteelMat, lipChequerMat, brushedSteelMat, brushedSteelMat, edgeBevelMat
+  ]);
+  lipMesh.position.set(0, rh - plateT * 0.5, -rl * 0.5 + topLip * 0.5);
+  group.add(lipMesh);
+  disposables.push(lipGeo, lipChequerMat);
+
+  // 3) Tapered Ground Approach Bevel Nose (flush with floor tiles)
+  const noseShape = new THREE.Shape();
+  noseShape.moveTo(0, 0);
+  noseShape.lineTo(0.055, 0);
+  noseShape.lineTo(0, plateT * 0.95);
+  noseShape.closePath();
+  const noseGeo = new THREE.ExtrudeGeometry(noseShape, { depth: rw, bevelEnabled: false });
+  noseGeo.rotateY(-Math.PI / 2);
+  noseGeo.translate(halfW, 0, rl * 0.5);
+  const noseMesh = new THREE.Mesh(noseGeo, edgeBevelMat);
+  group.add(noseMesh);
+  disposables.push(noseGeo);
+
+  // 4) Folded Triangular Steel Side Skirts (left & right return walls underneath deck)
+  const skirtThick = 0.022;
+  const skirtShape = new THREE.Shape();
+  skirtShape.moveTo(-rl * 0.5, 0);
+  skirtShape.lineTo(rl * 0.5, 0);
+  skirtShape.lineTo(-rl * 0.5 + topLip, Math.max(0.02, rh - plateT * 0.6));
+  skirtShape.lineTo(-rl * 0.5, Math.max(0.02, rh - plateT * 0.6));
+  skirtShape.closePath();
+
+  const leftSkirtGeo = new THREE.ExtrudeGeometry(skirtShape, { depth: skirtThick, bevelEnabled: false });
+  leftSkirtGeo.rotateY(-Math.PI / 2);
+  const leftSkirt = new THREE.Mesh(leftSkirtGeo, brushedSteelMat);
+  leftSkirt.position.set(-halfW + skirtThick, 0, 0);
+  group.add(leftSkirt);
+
+  const rightSkirt = new THREE.Mesh(leftSkirtGeo, brushedSteelMat);
+  rightSkirt.position.set(halfW, 0, 0);
+  group.add(rightSkirt);
+  disposables.push(leftSkirtGeo);
+
+  // 5) Rear Vertical Support Lip (sits against tiled threshold riser)
+  const backH = Math.max(0.02, rh - plateT * 0.5);
+  const backGeo = new THREE.BoxGeometry(rw - skirtThick * 2, backH, 0.02);
+  const backMesh = new THREE.Mesh(backGeo, brushedSteelMat);
+  backMesh.position.set(0, backH * 0.5, -rl * 0.5 + 0.01);
+  group.add(backMesh);
+  disposables.push(backGeo);
+
+  // Center vertically so camera frames the ramp cleanly
+  group.position.y = -rh * 0.48;
+  return group;
+}
+
+/* Build Detailed 3D White PVC Plastic Accordion Foldable Door with Track & D-Handle */
+function buildFoldableDoorGroup(t, disposables){
+  const group = new THREE.Group();
+  const doorH = clamp(t.rampHeight || 1.85, 0.9, 2.5);
+  const doorW = clamp(t.rampWidth || 1.05, 0.55, 2.2);
+  // rampLength controls Open/Fold ratio: 0.05 (nearly closed) .. 0.72 (folded open)
+  const openRatio = clamp(t.rampLength != null ? t.rampLength : 0.16, 0.04, 0.75);
+  const pleatScale = clamp(t.rampWeight || 0.65, 0.25, 1.3);
+
+  const pvcPbr = getPvcDoorPBR();
+  const pvcPanelMat = new THREE.MeshStandardMaterial({
+    map: pvcPbr.map,
+    roughnessMap: pvcPbr.roughnessMap,
+    color: 0xeaf0f6,
+    roughness: 0.78,
+    metalness: 0.02
+  });
+  const pvcHingeMat = new THREE.MeshStandardMaterial({
+    color: 0x9aa6b4,
+    roughness: 0.68,
+    metalness: 0.02
+  });
+  const trackMat = new THREE.MeshStandardMaterial({
+    color: 0xe6ecf2,
+    roughness: 0.32,
+    metalness: 0.10
+  });
+  const trackSlotMat = new THREE.MeshStandardMaterial({
+    color: 0x3e4752,
+    roughness: 0.65,
+    metalness: 0.3
+  });
+  const gliderMat = new THREE.MeshStandardMaterial({
+    color: 0x7c8794,
+    roughness: 0.35,
+    metalness: 0.6
+  });
+  const escutcheonMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd4de,
+    roughness: 0.38,
+    metalness: 0.05
+  });
+  const handleMat = new THREE.MeshStandardMaterial({
+    color: 0xf7f9fc,
+    roughness: 0.18,
+    metalness: 0.04
+  });
+  const magnetMat = new THREE.MeshStandardMaterial({
+    color: 0x5c6672,
+    roughness: 0.55,
+    metalness: 0.25
+  });
+  disposables.push(pvcPanelMat, pvcHingeMat, trackMat, trackSlotMat, gliderMat, escutcheonMat, handleMat, magnetMat);
+
+  const trackH = 0.062;
+  const trackD = 0.085;
+  const topY = doorH * 0.5;
+  const botY = -doorH * 0.5;
+  const panelTopY = topY - trackH - 0.016;
+  const panelH = panelTopY - botY;
+  const panelCenterY = (panelTopY + botY) * 0.5;
+  const leftX = -doorW * 0.5;
+
+  // 1) Top Overhead Sliding Track Rail (always spans full doorway width)
+  const trackGeo = new THREE.BoxGeometry(doorW + 0.03, trackH, trackD);
+  const trackMesh = new THREE.Mesh(trackGeo, trackMat);
+  trackMesh.position.set(0, topY - trackH * 0.5, 0);
+  group.add(trackMesh);
+  disposables.push(trackGeo);
+
+  const slotGeo = new THREE.BoxGeometry(doorW + 0.01, 0.016, trackD * 0.34);
+  const slotMesh = new THREE.Mesh(slotGeo, trackSlotMat);
+  slotMesh.position.set(0, topY - trackH + 0.004, 0);
+  group.add(slotMesh);
+  disposables.push(slotGeo);
+
+  // 2) Fixed Left Wall Anchor Jamb Channel
+  const jambW = 0.032;
+  const jambGeo = new THREE.BoxGeometry(jambW, panelH + 0.015, 0.045);
+  const jambMesh = new THREE.Mesh(jambGeo, trackMat);
+  jambMesh.position.set(leftX + jambW * 0.5, panelCenterY, 0);
+  group.add(jambMesh);
+  disposables.push(jambGeo);
+
+  // 3) Pleated White PVC Accordion Panels (12 slats = 6 full V-folds with realistic accordion kinematics)
+  const numSlats = 12;
+  const stileW = 0.048;
+  const usableFullW = Math.max(0.25, doorW - jambW - stileW);
+  const activeSpan = Math.max(0.14, usableFullW * (1.0 - openRatio));
+  const stepX = activeSpan / numSlats;
+  // Unfolded single-slat width slightly wider than fully closed span so closed door still shows crisp shallow pleats
+  const slatTrueW = (usableFullW / numSlats) * 1.12;
+  const rawZPeak = Math.sqrt(Math.max(0.0004, slatTrueW * slatTrueW - stepX * stepX));
+  const zAmp = clamp(rawZPeak * 0.55 * pleatScale, 0.022, 0.14);
+  const slatActualLen = Math.hypot(stepX, zAmp * 2);
+  const slatThick = 0.015;
+
+  const slatGeo = new THREE.BoxGeometry(slatActualLen, panelH, slatThick);
+  const hingeGeo = new THREE.CylinderGeometry(0.0085, 0.0085, panelH - 0.006, 8);
+  const pinGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.026, 8);
+  disposables.push(slatGeo, hingeGeo, pinGeo);
+
+  const startX = leftX + jambW;
+  for(let i = 0; i < numSlats; i++){
+    const x0 = startX + i * stepX;
+    const x1 = startX + (i + 1) * stepX;
+    const z0 = (i % 2 === 0) ? -zAmp : zAmp;
+    const z1 = (i % 2 === 0) ? zAmp : -zAmp;
+    const midX = 0.5 * (x0 + x1);
+    const midZ = 0.5 * (z0 + z1);
+    const yaw = -Math.atan2(z1 - z0, x1 - x0);
+
+    const slat = new THREE.Mesh(slatGeo, pvcPanelMat);
+    slat.position.set(midX, panelCenterY, midZ);
+    slat.rotation.y = yaw;
+    group.add(slat);
+
+    // Flexible PVC vertical hinge crease at each fold joint
+    if(i > 0){
+      const hinge = new THREE.Mesh(hingeGeo, pvcHingeMat);
+      hinge.position.set(x0, panelCenterY, z0);
+      group.add(hinge);
+    }
+
+    // Overhead suspension glider pin at every second fold peak up into track slot
+    if(i % 2 === 1){
+      const pin = new THREE.Mesh(pinGeo, gliderMat);
+      pin.position.set(x0, panelTopY + 0.012, 0);
+      group.add(pin);
+    }
+  }
+
+  // 4) Rigid Leading Closing Stile + Subtle Vertical Magnetic Catch Strip
+  const stileX = startX + activeSpan + stileW * 0.5;
+  const stileGeo = new THREE.BoxGeometry(stileW, panelH + 0.006, 0.036);
+  const stileMesh = new THREE.Mesh(stileGeo, trackMat);
+  stileMesh.position.set(stileX, panelCenterY, 0);
+  group.add(stileMesh);
+  disposables.push(stileGeo);
+
+  // Leading-edge suspension roller pin
+  const leadPin = new THREE.Mesh(pinGeo, gliderMat);
+  leadPin.position.set(stileX, panelTopY + 0.012, 0);
+  group.add(leadPin);
+
+  const magGeo = new THREE.BoxGeometry(0.008, panelH * 0.94, 0.014);
+  const magMesh = new THREE.Mesh(magGeo, magnetMat);
+  magMesh.position.set(stileX + stileW * 0.5 + 0.002, panelCenterY, 0);
+  group.add(magMesh);
+  disposables.push(magGeo);
+
+  // 5) Realistic Molded White Plastic D-Shaped Pull Handle (mounted on BOTH front & back faces at mid-height)
+  const handleY = panelCenterY - panelH * 0.02;
+  const handleH = Math.min(0.28, panelH * 0.165);
+  const escGeo = new THREE.BoxGeometry(0.034, handleH + 0.044, 0.014);
+  const gripCurveF = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,  handleH * 0.48, 0.005),
+    new THREE.Vector3(0,  handleH * 0.36, 0.056),
+    new THREE.Vector3(0,  0,              0.068),
+    new THREE.Vector3(0, -handleH * 0.36, 0.056),
+    new THREE.Vector3(0, -handleH * 0.48, 0.005)
+  ]);
+  const gripGeo = new THREE.TubeGeometry(gripCurveF, 22, 0.0145, 12, false);
+  disposables.push(escGeo, gripGeo);
+
+  [1, -1].forEach(side => {
+    const hGroup = new THREE.Group();
+    const esc = new THREE.Mesh(escGeo, escutcheonMat);
+    esc.position.set(0, 0, side * 0.020);
+    hGroup.add(esc);
+
+    const grip = new THREE.Mesh(gripGeo, handleMat);
+    grip.position.set(0, 0, side * 0.022);
+    if(side < 0) grip.scale.z = -1;
+    hGroup.add(grip);
+
+    hGroup.position.set(stileX + 0.004, handleY, 0);
+    group.add(hGroup);
+  });
+
+  return group;
 }
 
 function renderThreeSceneToTarget(t, w, h){
@@ -2016,53 +3020,73 @@ function renderThreeSceneToTarget(t, w, h){
   renderer.setSize(rwPx, rhPx, false);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, rwPx / rhPx, 0.1, 1000);
+  const envMap = getStudioEnvMap(renderer);
+  if(envMap) scene.environment = envMap;
 
-  const camDist = 3.8;
+  const isDoor = t.type === 'door-fold';
+  const isRamp = t.type === 'ramp-3d';
+  const camera = new THREE.PerspectiveCamera(isDoor ? 36 : 42, rwPx / rhPx, 0.1, 1000);
+
   const azim = (t.rampOrientationAngle || 0) * Math.PI / 180;
-  if(t.viewMode === 'front'){
-    camera.position.set(Math.sin(azim) * camDist, 0.3, Math.cos(azim) * camDist);
-  } else if(t.viewMode === 'side'){
-    camera.position.set(Math.sin(azim + Math.PI / 2) * camDist, 0.3, Math.cos(azim + Math.PI / 2) * camDist);
+  if(isDoor){
+    const doorH = clamp(t.rampHeight || 1.85, 0.9, 2.5);
+    const doorW = clamp(t.rampWidth || 1.05, 0.55, 2.2);
+    const camDist = Math.max(doorH * 1.95, doorW * 2.25, 3.0);
+    if(t.viewMode === 'front'){
+      camera.position.set(Math.sin(azim) * camDist, 0.05, Math.cos(azim) * camDist);
+    } else if(t.viewMode === 'side'){
+      camera.position.set(Math.sin(azim + Math.PI * 0.36) * camDist, 0.12, Math.cos(azim + Math.PI * 0.36) * camDist);
+    } else {
+      camera.position.set(Math.sin(azim + 0.42) * camDist, 0.38, Math.cos(azim + 0.42) * camDist);
+    }
+  } else if(isRamp){
+    const rw = clamp(t.rampWidth || 1.65, 0.5, 2.8);
+    const rl = clamp(t.rampLength || 1.30, 0.5, 3.0);
+    const span = Math.max(rw, rl, 1.2);
+    const camDist = span * 2.15;
+    if(t.viewMode === 'front'){
+      camera.position.set(Math.sin(azim) * camDist, span * 0.72, Math.cos(azim) * camDist);
+    } else if(t.viewMode === 'side'){
+      camera.position.set(Math.sin(azim + Math.PI / 2) * camDist, span * 0.32, Math.cos(azim + Math.PI / 2) * camDist);
+    } else {
+      camera.position.set(Math.sin(azim + 0.55) * camDist * 0.95, span * 1.15, Math.cos(azim + 0.55) * camDist * 0.95);
+    }
   } else {
-    camera.position.set(Math.sin(azim) * 3.2, 2.2, Math.cos(azim) * 3.2);
+    const camDist = 3.6;
+    if(t.viewMode === 'front'){
+      camera.position.set(Math.sin(azim) * camDist, 0.3, Math.cos(azim) * camDist);
+    } else if(t.viewMode === 'side'){
+      camera.position.set(Math.sin(azim + Math.PI / 2) * camDist, 0.3, Math.cos(azim + Math.PI / 2) * camDist);
+    } else {
+      camera.position.set(Math.sin(azim) * 3.1, 2.1, Math.cos(azim) * 3.1);
+    }
   }
   camera.lookAt(0, 0, 0);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-  dirLight.position.set(5, 12, 8);
-  scene.add(dirLight);
+  // Directional raking studio lighting so accordion PVC pleats & 5-bar chequer plate ridges show crisp shadow/highlight contrast
+  scene.add(new THREE.HemisphereLight(0xf2f6fa, 0x626e7a, 0.42));
+  const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.05);
+  keyLight.position.set(7.5, 6.2, 4.2);
+  scene.add(keyLight);
+  const fillLight = new THREE.DirectionalLight(0xcfe0f5, 0.22);
+  fillLight.position.set(-6.5, 2.5, 3.0);
+  scene.add(fillLight);
+  const rimLight = new THREE.DirectionalLight(0xffffff, 0.32);
+  rimLight.position.set(-2.5, 5.5, -7.0);
+  scene.add(rimLight);
 
-  const rw = t.rampWidth || 1.0;
-  const rl = t.rampLength || 1.2;
-  const rh = t.rampHeight || 0.6;
-  const depth = t.rampWeight || 0.8;
   const disposables = [];
-
-  if(t.type === 'ramp-3d'){
-    const shape = new THREE.Shape();
-    shape.moveTo(-rl / 2, 0);
-    shape.lineTo(rl / 2, 0);
-    shape.lineTo(rl / 2, rh);
-    shape.lineTo(-rl / 2, 0);
-
-    const geometry = new THREE.ExtrudeGeometry(shape, {
-      steps: 1,
-      depth: rw * depth,
-      bevelEnabled: true,
-      bevelThickness: 0.03,
-      bevelSize: 0.03,
-      bevelSegments: 3
-    });
-    geometry.center();
-    const material = new THREE.MeshStandardMaterial({ color: 0x508f6d, roughness: 0.35, metalness: 0.25 });
-    scene.add(new THREE.Mesh(geometry, material));
-    disposables.push(geometry, material);
+  if(isRamp){
+    scene.add(buildChequerRampGroup(t, disposables));
+  } else if(isDoor){
+    scene.add(buildFoldableDoorGroup(t, disposables));
   } else if(t.type === 'handrail-fold'){
+    const rl = t.rampLength || 1.2;
+    const rh = t.rampHeight || 0.6;
+    const depth = t.rampWeight || 0.8;
     const group = new THREE.Group();
-    const plateGeo = new THREE.BoxGeometry(0.15, rh * 1.2, 0.4);
-    const plateMat = new THREE.MeshStandardMaterial({ color: 0xb8c9be, metalness: 0.8, roughness: 0.2 });
+    const plateGeo = new THREE.BoxGeometry(0.14, rh * 1.22, 0.40);
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xd1dae0, metalness: 0.86, roughness: 0.22 });
     const plate = new THREE.Mesh(plateGeo, plateMat);
     plate.position.set(-rl / 2, 0, 0);
     group.add(plate);
@@ -2076,11 +3100,11 @@ function renderThreeSceneToTarget(t, w, h){
     curve.add(new THREE.QuadraticBezierCurve3(p2, new THREE.Vector3(rl / 2, 0, 0), p3));
     curve.add(new THREE.LineCurve3(p3, p4));
 
-    const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.07 * depth, 16, false);
-    const railMat = new THREE.MeshStandardMaterial({ color: 0xf5f7f6, roughness: 0.1, metalness: 0.3 });
+    const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.068 * depth, 16, false);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xf7f9fa, roughness: 0.18, metalness: 0.08 });
     group.add(new THREE.Mesh(tubeGeo, railMat));
 
-    const midBarGeo = new THREE.CylinderGeometry(0.05 * depth, 0.05 * depth, rh, 16);
+    const midBarGeo = new THREE.CylinderGeometry(0.048 * depth, 0.048 * depth, rh, 16);
     group.add(new THREE.Mesh(midBarGeo, railMat));
 
     scene.add(group);
@@ -2131,7 +3155,7 @@ function buildToolEl(t){
   el.dataset.id = t.id;
   positionToolEl(el, t);
 
-  if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
+  if(isThreeToolType(t.type)){
     el.innerHTML = '';
     const canvas = document.createElement('canvas');
     canvas.style.width = '100%';
@@ -2161,28 +3185,22 @@ function buildToolEl(t){
     el.appendChild(h2);
 
     if(t.type === 'door-fold'){
-      const hTR = document.createElement('div');
-      hTR.className = 'corner-handle';
-      hTR.style.background = '#f08c00';
-      hTR.style.left = '100%'; hTR.style.top = '0%';
-      hTR.dataset.toolid = t.id; hTR.dataset.corner = 'topright';
-      attachToolCornerGesture(hTR, t, 'topright');
-      el.appendChild(hTR);
-
       const hBL = document.createElement('div');
       hBL.className = 'corner-handle';
       hBL.style.background = '#f08c00';
       hBL.style.left = '0%'; hBL.style.top = '100%';
+      hBL.title = 'Resize aspect ratio';
       hBL.dataset.toolid = t.id; hBL.dataset.corner = 'bottomleft';
       attachToolCornerGesture(hBL, t, 'bottomleft');
       el.appendChild(hBL);
     }
 
-    if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
+    if(isThreeToolType(t.type)){
       const h3 = document.createElement('div');
       h3.className = 'corner-handle';
       h3.style.background = '#d9534f';
       h3.style.left = '100%'; h3.style.top = '0%';
+      h3.title = 'Drag to orbit 3D angle';
       h3.dataset.toolid = t.id; h3.dataset.corner = 'point3';
       attachToolCornerGesture(h3, t, 'point3');
       el.appendChild(h3);
@@ -2365,7 +3383,7 @@ function attachToolCornerGesture(handleEl, t, corner){
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
       document.removeEventListener('pointercancel', onUp);
-      if(corner === 'bottomright' && (t.type === 'ramp-3d' || t.type === 'handrail-fold')){
+      if((corner === 'bottomright' || corner === 'bottomleft' || corner === 'topright') && isThreeToolType(t.type)){
         const canvas = document.querySelector(`.tool-el[data-id="${t.id}"] canvas`);
         if(canvas) drawThreeToolCanvas(canvas, t);
       }
@@ -2602,14 +3620,54 @@ function updateDockForSelection(){
   const it = currentItem();
   if(selected.kind==='tool'){
     const t = it && it.tools.find(x=>x.id===selected.id);
-    if(t && (t.type === 'ramp-3d' || t.type === 'handrail-fold')){
+    if(t && isThreeToolType(t.type)){
       document.getElementById('rampControls').style.display = 'block';
       document.getElementById('standardDockActions').style.display = 'none';
-      document.getElementById('toolControlTitle').textContent = t.type === 'handrail-fold' ? '3D Foldable Handrail Adjustments' : '3D Ramp Adjustments';
-      document.getElementById('rampHeightRange').value = t.rampHeight;
-      document.getElementById('rampLengthRange').value = t.rampLength;
-      document.getElementById('rampWidthRange').value = t.rampWidth;
-      document.getElementById('rampWeightRange').value = t.rampWeight;
+      const rH = document.getElementById('rampHeightRange');
+      const rL = document.getElementById('rampLengthRange');
+      const rW = document.getElementById('rampWidthRange');
+      const rD = document.getElementById('rampWeightRange');
+      const l1 = document.getElementById('sliderLbl1');
+      const l2 = document.getElementById('sliderLbl2');
+      const l3 = document.getElementById('sliderLbl3');
+      const l4 = document.getElementById('sliderLbl4');
+
+      if(t.type === 'door-fold'){
+        document.getElementById('toolControlTitle').textContent = '3D White PVC Foldable Door Adjustments';
+        l1.textContent = 'Door Height';
+        l2.textContent = 'Fold / Open';
+        l3.textContent = 'Door Width';
+        l4.textContent = 'Pleat Depth';
+        rH.min = 1.0; rH.max = 2.4; rH.step = 0.05;
+        rL.min = 0.04; rL.max = 0.72; rL.step = 0.02;
+        rW.min = 0.6; rW.max = 2.0; rW.step = 0.05;
+        rD.min = 0.25; rD.max = 1.25; rD.step = 0.05;
+        if(t.rampLength > 0.75) t.rampLength = 0.16;
+      } else if(t.type === 'ramp-3d'){
+        document.getElementById('toolControlTitle').textContent = '3D Steel Chequer Plate Ramp Adjustments';
+        l1.textContent = 'Slope Height';
+        l2.textContent = 'Ramp Length';
+        l3.textContent = 'Ramp Width';
+        l4.textContent = 'Plate Thickness';
+        rH.min = 0.10; rH.max = 1.40; rH.step = 0.04;
+        rL.min = 0.55; rL.max = 2.60; rL.step = 0.05;
+        rW.min = 0.60; rW.max = 2.60; rW.step = 0.05;
+        rD.min = 0.45; rD.max = 1.40; rD.step = 0.05;
+      } else {
+        document.getElementById('toolControlTitle').textContent = '3D Foldable Handrail Adjustments';
+        l1.textContent = 'Height';
+        l2.textContent = 'Length';
+        l3.textContent = 'Width';
+        l4.textContent = 'Tube Thickness';
+        rH.min = 0.1; rH.max = 2.0; rH.step = 0.05;
+        rL.min = 0.5; rL.max = 3.0; rL.step = 0.1;
+        rW.min = 0.5; rW.max = 2.5; rW.step = 0.1;
+        rD.min = 0.2; rD.max = 1.5; rD.step = 0.05;
+      }
+      rH.value = t.rampHeight;
+      rL.value = t.rampLength;
+      rW.value = t.rampWidth;
+      rD.value = t.rampWeight;
       updateViewModeButtons(t.viewMode);
     } else {
       document.getElementById('rampControls').style.display = 'none';
@@ -2677,7 +3735,7 @@ document.querySelectorAll('.view-mode-btn').forEach(btn=>{
     if(!selected || selected.kind!=='tool') return;
     const it = currentItem();
     const t = it.tools.find(x=>x.id===selected.id);
-    if(!t || (t.type!=='ramp-3d' && t.type!=='handrail-fold')) return;
+    if(!t || !isThreeToolType(t.type)) return;
     const val = parseFloat(e.target.value);
     if(id==='rampHeightRange') t.rampHeight = val;
     if(id==='rampLengthRange') t.rampLength = val;
@@ -2831,6 +3889,18 @@ function openCalibrateModal(focusAxis = null){
 
   setCalProgress(false);
   document.querySelectorAll('.cal-chip').forEach(c => c.classList.remove('active'));
+  const lensSel = document.getElementById('calLensSelect');
+  if(lensSel){
+    const autoOpt = lensSel.querySelector('option[value="auto"]');
+    if(autoOpt){
+      autoOpt.textContent = it.focal35mm
+        ? `Auto (${Math.round(it.focal35mm)}mm EXIF)`
+        : 'Auto (EXIF / DA3 AI)';
+    }
+    lensSel.value = it.lensOverrideMm ? String(Math.round(it.lensOverrideMm)) : 'auto';
+  }
+  const modelSel = document.getElementById('calModelSelect');
+  if(modelSel) modelSel.value = selectedDa3Tier;
   updateCalModalUI();
 
   const cacheKey = getPhotoCacheKey(it);
@@ -2968,12 +4038,24 @@ document.getElementById('applyCalibrateBtn').addEventListener('click', async () 
 
   const hasBoth = !!(calH && calH.realLengthInches > 0 && calV && calV.realLengthInches > 0);
 
+  const lensSelEl = document.getElementById('calLensSelect');
+  if(lensSelEl){
+    const lv = lensSelEl.value;
+    it.lensOverrideMm = (lv && lv !== 'auto') ? parseFloat(lv) : null;
+  }
+  const modelSelEl = document.getElementById('calModelSelect');
+  if(modelSelEl){
+    setSelectedDa3Tier(modelSelEl.value);
+  }
+
   if(useAi){
     try{
       const depthData = await fetchOrGetDepthMap(it, (pct, msg) => setCalProgress(true, pct, msg));
       const solved = solveDualAxis3DScales(calH, calV, depthData);
       it.depthScaleH = solved.scaleH;
       it.depthScaleV = solved.scaleV;
+      it.depthShift = solved.depthShift || 0.0;
+      it.depthCalAgreement = solved.agreementPct;
       it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
       it.depthCalibrated = solved.calibrated;
       it.depthCalMode = solved.mode;
@@ -2981,20 +4063,22 @@ document.getElementById('applyCalibrateBtn').addEventListener('click', async () 
       // Recalculate all non-calibration dimension lines using Depth Anything V3 + Dual-Axis H/V calibration
       it.dimensionLines.forEach(line => {
         if(line.calAxis !== 'H' && line.calAxis !== 'V'){
-          const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV);
+          const est = measureLine3DInches(line, depthData, solved.scaleH, solved.scaleV, solved.depthShift || 0.0);
           line.realLengthInches = est;
           line.label = est.toFixed(1) + '" (3D AI)';
         }
         updateDimDOM(line);
       });
 
+      if(stageDepthVisible) updateStageDepthOverlay(depthData);
       persist();
       renderToolsAndDims();
       updateDimStatusDisplay();
       setCalProgress(false);
       closeModal('calibrateModal');
+      const agreeMsg = Number.isFinite(solved.agreementPct) ? ` (${solved.agreementPct}% H/V consistency)` : '';
       toast(hasBoth
-        ? 'Depth Anything V3 H+V dual-axis calibrated — all room dimensions updated!'
+        ? `Depth Anything V3 H+V calibrated${agreeMsg} — all room dimensions updated!`
         : 'Depth Anything V3 1-axis calibrated! Plot the second axis (H & V) for maximum accuracy.');
       applyBtn.disabled = false;
       applyBtn.textContent = origText;
@@ -3067,13 +4151,15 @@ document.getElementById('aiEstBtn').addEventListener('click', async ()=>{
       const solved = solveDualAxis3DScales(calH, calV, depthData);
       it.depthScaleH = solved.scaleH;
       it.depthScaleV = solved.scaleV;
+      it.depthShift = solved.depthShift || 0.0;
+      it.depthCalAgreement = solved.agreementPct;
       it.depthScaleFactor = Math.sqrt(solved.scaleH * solved.scaleV);
       it.depthCalibrated = solved.calibrated;
       it.depthCalMode = solved.mode;
     }
 
-    const { kH, kV } = getItem3DScales(it);
-    const estInches = measureLine3DInches(d, depthData, kH, kV);
+    const { kH, kV, depthShift } = getItem3DScales(it);
+    const estInches = measureLine3DInches(d, depthData, kH, kV, depthShift);
     d.realLengthInches = estInches;
     d.isCalibration = false;
     d.label = estInches.toFixed(1) + (it.depthCalibrated ? '" (3D AI)' : '" (3D est.)');
@@ -3110,6 +4196,15 @@ document.getElementById('aiEstBtn').addEventListener('click', async ()=>{
 document.getElementById('toggleDepthPreviewBtn').addEventListener('click', async ()=>{
   const it = currentItem();
   if(!it || !it.photo) return;
+  const lensSelEl = document.getElementById('calLensSelect');
+  if(lensSelEl){
+    const lv = lensSelEl.value;
+    it.lensOverrideMm = (lv && lv !== 'auto') ? parseFloat(lv) : null;
+  }
+  const modelSelEl = document.getElementById('calModelSelect');
+  if(modelSelEl){
+    setSelectedDa3Tier(modelSelEl.value);
+  }
   const box = document.getElementById('depthPreviewBox');
   const btn = document.getElementById('toggleDepthPreviewBtn');
   if(box.style.display === 'block'){
@@ -3174,33 +4269,57 @@ document.getElementById('confirmModalOkBtn').addEventListener('click', ()=>{
 
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
-/* ================= EXPORT (Consolidated MHTML .doc Matching Reference Word Style) ================= */
+/* ================= EXPORT (Native OpenXML .docx for Desktop & Mobile Compatibility) ================= */
+function getExportRenderOpts(){
+  const hideCalEl = document.getElementById('exportHideCalLines');
+  const cleanLblEl = document.getElementById('exportCleanLabels');
+  return {
+    hideCalLines: hideCalEl ? !!hideCalEl.checked : true,
+    cleanLabels: cleanLblEl ? !!cleanLblEl.checked : true
+  };
+}
+
+function renderExportPreviewList(){
+  const c = getCase(currentCaseId);
+  if(!c) return;
+  const opts = getExportRenderOpts();
+  const list = document.getElementById('exportList');
+  list.innerHTML = '';
+  if(c.items.length === 0){
+    list.innerHTML = '<div class="empty-state">No items yet.</div>';
+    return;
+  }
+  c.items.forEach((it, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'export-item';
+    div.innerHTML = `<h4>Diagram ${idx+1})<span class="badge">${it.tools.length} tool${it.tools.length===1?'':'s'}</span></h4>
+      <p>${escapeHtml(it.description||'(no description)')}</p>`;
+    if(it.photo){
+      const img = document.createElement('img');
+      img.style.width = '100%';
+      img.style.maxWidth = '560px';
+      img.style.height = 'auto';
+      renderComposite(it, false, opts).then(url=>{ if(url) img.src = url; });
+      div.appendChild(img);
+    }
+    list.appendChild(div);
+  });
+}
+
 function openExport(){
   const c=getCase(currentCaseId);
   document.getElementById('reportSubtitle').value = c.address||'';
   document.getElementById('exportVisitDate').value = c.visitDate || new Date().toISOString().slice(0,10);
   document.getElementById('materialsText').value = c.materialsText || 'Stainless steel or handrail with non-slip coating';
   document.getElementById('railDiameter').value = c.railDiameter || '1.5” / 1.25” (preferable)';
-  const list=document.getElementById('exportList');
-  list.innerHTML='';
-  if(c.items.length===0){ list.innerHTML='<div class="empty-state">No items yet.</div>'; }
-  c.items.forEach((it,idx)=>{
-    const div=document.createElement('div');
-    div.className='export-item';
-    div.innerHTML = `<h4>Diagram ${idx+1})<span class="badge">${it.tools.length} tool${it.tools.length===1?'':'s'}</span></h4>
-      <p>${escapeHtml(it.description||'(no description)')}</p>`;
-    if(it.photo){
-      const img=document.createElement('img');
-      img.style.width = '100%';
-      img.style.maxWidth = '560px';
-      img.style.height = 'auto';
-      renderComposite(it).then(url=>{ if(url) img.src=url; });
-      div.appendChild(img);
-    }
-    list.appendChild(div);
-  });
+  renderExportPreviewList();
   nav('screen-export');
 }
+
+['exportHideCalLines', 'exportCleanLabels'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('change', renderExportPreviewList);
+});
 
 ['reportSubtitle','exportVisitDate','materialsText','railDiameter'].forEach(id=>{
   document.getElementById(id).addEventListener('input', ()=>{
@@ -3247,9 +4366,13 @@ function drawSvgToolOnCanvas(ctx, t, W, H){
   });
 }
 
-function renderComposite(it, skipText=false){
+function renderComposite(it, skipText=false, opts={}){
   return new Promise((resolve)=>{
     if(!it.photo){ resolve(''); return; }
+    const hideCalLines = !!opts.hideCalLines;
+    const cleanLabels = !!opts.cleanLabels;
+    const mimeType = opts.mimeType || 'image/jpeg';
+    const quality = opts.quality || 0.92;
     const img=new Image();
     img.onload=async ()=>{
       const canvas=document.createElement('canvas');
@@ -3258,7 +4381,7 @@ function renderComposite(it, skipText=false){
       ctx.drawImage(img,0,0);
 
       for(const t of it.tools){
-        if(t.type === 'ramp-3d' || t.type === 'handrail-fold'){
+        if(isThreeToolType(t.type)){
           const dataUrl = await new Promise(res => renderThreeToolToCanvas(t, canvas.width, canvas.height, res));
           if(dataUrl){
             await new Promise(resImg => {
@@ -3283,8 +4406,11 @@ function renderComposite(it, skipText=false){
         }
       }
 
-      it.dimensionLines.forEach(d=>drawDimOnCanvas(ctx,d,canvas.width,canvas.height, skipText));
-      resolve(canvas.toDataURL('image/png'));
+      (it.dimensionLines || []).forEach(d => {
+        if(hideCalLines && (d.calAxis === 'H' || d.calAxis === 'V')) return;
+        drawDimOnCanvas(ctx, d, canvas.width, canvas.height, skipText, cleanLabels);
+      });
+      resolve(canvas.toDataURL(mimeType, quality));
     };
     img.onerror = () => resolve('');
     img.src=it.photo;
@@ -3344,64 +4470,57 @@ function drawRealisticToolShape(ctx,type,w,h){
     ctx.lineTo(w*0.1, h*0.75);
     ctx.stroke();
   } else if(type==='door-fold'){
-    ctx.fillStyle='#edf4f0'; ctx.strokeStyle='#5e8870';
-    ctx.fillRect(0,0,w,h); ctx.strokeRect(0,0,w,h);
-    const topH = Math.max(4, h * 0.08);
-    ctx.fillStyle = '#edf4f0';
-    ctx.fillRect(0, 0, w, topH); ctx.strokeRect(0, 0, w, topH);
-    ctx.fillRect(0, h - topH, w, topH); ctx.strokeRect(0, h - topH, w, topH);
-
-    ctx.strokeStyle = '#7a9a88'; ctx.lineWidth = Math.max(1, w * 0.015);
-    const numPanels = 4;
-    for(let i = 1; i < numPanels; i++){
-      const px = (w / numPanels) * i;
-      ctx.beginPath(); ctx.moveTo(px, topH); ctx.lineTo(px, h - topH); ctx.stroke();
-    }
-    ctx.strokeStyle = '#5e8870'; ctx.lineWidth = Math.max(2, w * 0.025);
-    ctx.beginPath(); ctx.moveTo(w / 2, topH); ctx.lineTo(w / 2, h - topH); ctx.stroke();
-
-    const arrowW = Math.min(w * 0.5, 40);
-    const arrowH = Math.min(h * 0.2, 30);
-    const cx = w * 0.65;
-    const cy = h * 0.5;
-    ctx.fillStyle = '#4c8c6a'; ctx.strokeStyle = '#3b6d53'; ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx + arrowW/2, cy);
-    ctx.lineTo(cx, cy - arrowH/2);
-    ctx.lineTo(cx, cy - arrowH/4);
-    ctx.lineTo(cx - arrowW/2, cy - arrowH/4);
-    ctx.lineTo(cx - arrowW/2, cy + arrowH/4);
-    ctx.lineTo(cx, cy + arrowH/4);
-    ctx.lineTo(cx, cy + arrowH/2);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#eef2f6'; ctx.strokeStyle='#b6c0cb';
+    ctx.fillRect(0, 0, w, h); ctx.strokeRect(0, 0, w, h);
   }
 }
 
-function drawDimOnCanvas(ctx,d,W,H, skipText=false){
+function cleanExportDimLabel(label, cleanLabels){
+  if(!label) return '';
+  if(!cleanLabels) return label;
+  const cleaned = label.replace(/\s*\((?:3D\s*AI|3D\s*est\.|2D\s*est\.|H-cal|V-cal)\)/gi, '').trim();
+  return cleaned === 'tap AI 3D est.' ? '' : cleaned;
+}
+
+function drawDimOnCanvas(ctx,d,W,H, skipText=false, cleanLabels=false){
   const x1=d.x1f*W, y1=d.y1f*H, x2=d.x2f*W, y2=d.y2f*H;
   const scaleFactor = W / 536;
+  const strokeCol = d.calAxis === 'H' ? '#2563eb' : (d.calAxis === 'V' ? '#d97706' : '#1e293b');
   ctx.save();
-  ctx.strokeStyle='#2c3832';
-  ctx.lineWidth = 3.5 * scaleFactor;
+  ctx.strokeStyle = strokeCol;
+  ctx.lineWidth = 3.2 * scaleFactor;
   ctx.setLineDash([7 * scaleFactor, 5 * scaleFactor]);
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
   ctx.setLineDash([]);
-  if(!skipText && d.label){
+
+  // Crisp end-cap dots
+  ctx.fillStyle = strokeCol;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4 * scaleFactor;
+  [[x1, y1], [x2, y2]].forEach(([px, py]) => {
+    ctx.beginPath();
+    ctx.arc(px, py, 3.6 * scaleFactor, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const displayLabel = cleanExportDimLabel(d.label, cleanLabels);
+  if(!skipText && displayLabel){
     const fontSize = Math.round(14 * scaleFactor);
-    ctx.font = `bold ${fontSize}px ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace`;
+    ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;
     const pos = getDimLabelCoords(d);
-    const m = ctx.measureText(d.label);
+    const m = ctx.measureText(displayLabel);
     const padX = 8 * scaleFactor;
-    const padY = 4 * scaleFactor;
+    const padY = 4.5 * scaleFactor;
     const pw = m.width + padX * 2;
     const ph = fontSize + padY * 2;
     const radius = 5 * scaleFactor;
     const tx = clamp(pos.lx * W, pw / 2 + 4, W - pw / 2 - 4);
     const ty = clamp(pos.ly * H, ph / 2 + 4, H - ph / 2 - 4);
 
-    ctx.fillStyle = 'rgba(226,234,229,0.95)';
-    ctx.strokeStyle = '#4c8c6a';
-    ctx.lineWidth = Math.max(1, 1.2 * scaleFactor);
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.strokeStyle = '#3b6d53';
+    ctx.lineWidth = Math.max(1.2, 1.4 * scaleFactor);
     ctx.beginPath();
     if(ctx.roundRect){
       ctx.roundRect(tx - pw/2, ty - ph/2, pw, ph, radius);
@@ -3411,10 +4530,10 @@ function drawDimOnCanvas(ctx,d,W,H, skipText=false){
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#2c3832';
+    ctx.fillStyle = '#1e293b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(d.label, tx, ty);
+    ctx.fillText(displayLabel, tx, ty);
   }
   ctx.restore();
 }
@@ -3427,10 +4546,10 @@ function formatReportDate(isoStr){
   return isoStr;
 }
 
-/* Generate technical flange diagram matching page 8 of the reference Word document */
+/* Generate crisp high-resolution technical flange diagram matching reference Word report (2x DPI) */
 function renderFlangeDiagramDataUrl(){
   return new Promise((resolve)=>{
-    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="340" viewBox="0 0 240 340">
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="680" viewBox="0 0 240 340">
       <rect width="240" height="340" fill="#ffffff"/>
       <path d="M 74 30 A 30 38 0 0 0 74 150 L 82 150 A 30 38 0 0 1 82 30 Z" fill="#ffffff" stroke="#000000" stroke-width="1.6"/>
       <rect x="52" y="30" width="60" height="120" rx="30" ry="38" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
@@ -3448,11 +4567,11 @@ function renderFlangeDiagramDataUrl(){
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas');
-      c.width = 240; c.height = 340;
+      c.width = 480; c.height = 680;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, 240, 340);
-      ctx.drawImage(img, 0, 0);
+      ctx.fillRect(0, 0, 480, 680);
+      ctx.drawImage(img, 0, 0, 480, 680);
       URL.revokeObjectURL(url);
       resolve(c.toDataURL('image/png'));
     };
@@ -3464,265 +4583,408 @@ function renderFlangeDiagramDataUrl(){
   });
 }
 
-/* Export a single consolidated Word (.doc) MHTML file with embedded photos matching reference format */
+/* ---- Pure OpenXML (.docx) Builder Matching room_Report.doc Word Style ---- */
+function escapeXml(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function dataUrlToUint8Array(dataUrl){
+  const b64 = dataUrl.split(',')[1] || '';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function probeImageSize(dataUrl){
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.naturalWidth || 800, h: img.naturalHeight || 600 });
+    img.onerror = () => resolve({ w: 800, h: 600 });
+    img.src = dataUrl;
+  });
+}
+
+function buildDocxParagraphXml(runsXml, opts = {}){
+  const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : '';
+  const before = opts.spaceBefore != null ? ` w:before="${opts.spaceBefore}"` : '';
+  const after = opts.spaceAfter != null ? ` w:after="${opts.spaceAfter}"` : '';
+  const line = opts.line != null ? ` w:line="${opts.line}" w:lineRule="auto"` : '';
+  const spacing = (before || after || line) ? `<w:spacing${before}${after}${line}/>` : '';
+  const keepNext = opts.keepNext ? '<w:keepNext/>' : '';
+  const pageBreakBefore = opts.pageBreakBefore ? '<w:pageBreakBefore/>' : '';
+  return `<w:p><w:pPr>${pageBreakBefore}${keepNext}${spacing}${align}</w:pPr>${runsXml}</w:p>`;
+}
+
+function buildDocxRunXml(text, opts = {}){
+  const lines = String(text == null ? '' : text).split(/\r?\n/);
+  const rPrParts = [
+    `<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="PMingLiU"/>`
+  ];
+  if(opts.bold) rPrParts.push('<w:b/><w:bCs/>');
+  if(opts.italic) rPrParts.push('<w:i/><w:iCs/>');
+  if(opts.underline) rPrParts.push('<w:u w:val="single"/>');
+  rPrParts.push(`<w:color w:val="${opts.color || '000000'}"/>`);
+  if(opts.sizeHalfPt) rPrParts.push(`<w:sz w:val="${opts.sizeHalfPt}"/><w:szCs w:val="${opts.sizeHalfPt}"/>`);
+  const rPr = `<w:rPr>${rPrParts.join('')}</w:rPr>`;
+  return lines.map((line, idx) => {
+    const br = idx > 0 ? '<w:br/>' : '';
+    return `<w:r>${rPr}${br}<w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r>`;
+  }).join('');
+}
+
+function buildDocxImageParagraphXml(rId, docPrId, name, cxEmu, cyEmu, spaceBefore = 160){
+  return `<w:p>
+    <w:pPr><w:spacing w:before="${spaceBefore}" w:after="0"/><w:jc w:val="center"/></w:pPr>
+    <w:r>
+      <w:drawing>
+        <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+          <wp:extent cx="${cxEmu}" cy="${cyEmu}"/>
+          <wp:effectExtent l="0" t="0" r="0" b="0"/>
+          <wp:docPr id="${docPrId}" name="${escapeXml(name)}"/>
+          <wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>
+          <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+            <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+              <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                <pic:nvPicPr>
+                  <pic:cNvPr id="${docPrId}" name="${escapeXml(name)}"/>
+                  <pic:cNvPicPr/>
+                </pic:nvPicPr>
+                <pic:blipFill>
+                  <a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+                  <a:stretch><a:fillRect/></a:stretch>
+                </pic:blipFill>
+                <pic:spPr>
+                  <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>
+                  <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                  <a:ln><a:noFill/></a:ln>
+                </pic:spPr>
+              </pic:pic>
+            </a:graphicData>
+          </a:graphic>
+        </wp:inline>
+      </w:drawing>
+    </w:r>
+  </w:p>`;
+}
+
+function buildDocxSpecsTableXml(materialsText, railDiameter){
+  // Matches room_Report.doc SpecTable: borderless 2-column table, Times New Roman 13.5pt, 175pt (3500 dxa) label column, 12pt (240 dxa) row gap
+  const specRows = [
+    ['Materials to be used:', materialsText],
+    ['Diameter of the rail:', railDiameter],
+    ['Details of the flange:', 'Please refer to the diagram below']
+  ];
+  const rowsXml = specRows.map(([k, v]) => `<w:tr>
+    <w:trPr><w:cantSplit/></w:trPr>
+    <w:tc>
+      <w:tcPr><w:tcW w:w="3500" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>
+      ${buildDocxParagraphXml(buildDocxRunXml(k, { sizeHalfPt: 27 }), { spaceBefore: 0, spaceAfter: 0, line: 324, keepNext: true })}
+    </w:tc>
+    <w:tc>
+      <w:tcPr><w:tcW w:w="6246" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>
+      ${buildDocxParagraphXml(buildDocxRunXml(v, { sizeHalfPt: 27 }), { spaceBefore: 0, spaceAfter: 0, line: 324, keepNext: true })}
+    </w:tc>
+  </w:tr>`).join('');
+
+  return `<w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="9746" w:type="dxa"/>
+      <w:tblBorders>
+        <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="0" w:type="dxa"/>
+        <w:left w:w="0" w:type="dxa"/>
+        <w:bottom w:w="240" w:type="dxa"/>
+        <w:right w:w="160" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPr>
+    <w:tblGrid><w:gridCol w:w="3500"/><w:gridCol w:w="6246"/></w:tblGrid>
+    ${rowsXml}
+  </w:tbl>`;
+}
+
+/* Export native OpenXML Word (.docx) matching room_Report.doc format & style — universal Desktop & Mobile compatibility */
 document.getElementById('exportDocxBtn').addEventListener('click', async ()=>{
   const c = getCase(currentCaseId);
   if(!c) return;
+  if(typeof JSZip === 'undefined'){
+    toast('JSZip library not loaded — check internet connection and retry.');
+    return;
+  }
 
-  const titleText = document.getElementById('reportTitle').value.trim() || 'Suggestions on Home Modification for';
-  const subtitleText = (document.getElementById('reportSubtitle').value.trim() || c.address || '').replace(/\.+$/, '') + '.';
-  const visitDateFormatted = formatReportDate(document.getElementById('exportVisitDate').value || c.visitDate);
-  const materialsText = document.getElementById('materialsText').value.trim() || 'Stainless steel or handrail with non-slip coating';
-  const railDiameter = document.getElementById('railDiameter').value.trim() || '1.5” / 1.25” (preferable)';
+  const btn = document.getElementById('exportDocxBtn');
+  if(btn.disabled) return;
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Generating Word (.docx)...';
 
-  const embeddedParts = [];
-  let bodySectionsHtml = '';
+  try{
+    const titleText = document.getElementById('reportTitle').value.trim() || 'Suggestions on Home Modification for';
+    const rawSub = (document.getElementById('reportSubtitle').value.trim() || c.address || '').replace(/\.+$/, '');
+    const subtitleText = rawSub ? `${rawSub}.` : '';
+    const visitDateFormatted = formatReportDate(document.getElementById('exportVisitDate').value || c.visitDate);
+    const materialsText = document.getElementById('materialsText').value.trim() || 'Stainless steel or handrail with non-slip coating';
+    const railDiameter = document.getElementById('railDiameter').value.trim() || '1.5” / 1.25” (preferable)';
+    const opts = Object.assign(getExportRenderOpts(), { mimeType: 'image/jpeg', quality: 0.92 });
 
-  for(let i = 0; i < c.items.length; i++){
-    const it = c.items[i];
-    const isFirst = (i === 0);
-    const pageBreakStyle = isFirst ? '' : 'page-break-before: always; mso-break-type: section-break;';
+    const zip = new JSZip();
+    const mediaRels = [];
+    let nextRelNum = 10;
+    let nextDocPrId = 1;
+    let hasJpg = false;
+    let hasPng = false;
+    const EMU_PER_IN = 914400;
+    const PX_TO_IN = 1 / 96; // 96 DPI Word CSS pixel-to-inch mapping matching room_Report.doc
 
-    let diagramHtml = `<div style="${pageBreakStyle}">`;
-    if(isFirst){
-      diagramHtml += `
-        <p class="ReportTitle"><u><b>${escapeHtml(titleText)}</b></u></p>
-        <p class="ReportSubtitle">${escapeHtml(subtitleText)}</p>
-        <p class="ReportScale">(not to scale)</p>
-        <p class="VisitDate"><u><b>Date of Home Visit: ${escapeHtml(visitDateFormatted)}</b></u></p>
-      `;
-    }
+    const bodyBlocks = [];
 
-    diagramHtml += `<p class="DiagramCaption"><b>Diagram ${i + 1})</b> ${escapeHtml(it.description || '')}</p>`;
+    const appendReportHeaderBlock = () => {
+      // Exact room_Report.doc header block: Times New Roman, centered Title (15pt bold+underline), Subtitle (14.5pt), (not to scale) (14pt), left Visit Date (14pt bold+underline)
+      bodyBlocks.push(buildDocxParagraphXml(
+        buildDocxRunXml(titleText, { bold: true, underline: true, sizeHalfPt: 30 }),
+        { align: 'center', spaceBefore: 0, spaceAfter: 40, line: 312 }
+      ));
+      if(subtitleText){
+        bodyBlocks.push(buildDocxParagraphXml(
+          buildDocxRunXml(subtitleText, { sizeHalfPt: 29 }),
+          { align: 'center', spaceBefore: 0, spaceAfter: 40, line: 312 }
+        ));
+      }
+      bodyBlocks.push(buildDocxParagraphXml(
+        buildDocxRunXml('(not to scale)', { sizeHalfPt: 28 }),
+        { align: 'center', spaceBefore: 0, spaceAfter: 240, line: 312 }
+      ));
+      bodyBlocks.push(buildDocxParagraphXml(
+        buildDocxRunXml(`Date of Home Visit: ${visitDateFormatted}`, { bold: true, underline: true, sizeHalfPt: 28 }),
+        { align: 'left', spaceBefore: 0, spaceAfter: 360, line: 324 }
+      ));
+    };
 
-    if(it.photo){
-      const dataUrl = await renderComposite(it, false);
-      if(dataUrl){
-        const base64Data = dataUrl.split(',')[1];
-        const contentLocation = `file:///C:/ych_report/diagram_${i + 1}.png`;
-        embeddedParts.push({
-          contentLocation,
-          contentType: 'image/png',
-          base64: base64Data
-        });
+    appendReportHeaderBlock();
 
-        let imgW = 430;
-        let imgH = 540;
-        await new Promise(res => {
-          const probe = new Image();
-          probe.onload = () => {
-            const maxW = 450;
-            const maxH = 540;
-            const ratio = Math.min(maxW / probe.naturalWidth, maxH / probe.naturalHeight);
-            imgW = Math.round(probe.naturalWidth * ratio);
-            imgH = Math.round(probe.naturalHeight * ratio);
-            res();
-          };
-          probe.onerror = () => res();
-          probe.src = dataUrl;
-        });
+    // Diagrams (1 per page; Diagram 1 sits right below the Page 1 header block, Diagrams 2..N start on new pages)
+    for(let i = 0; i < c.items.length; i++){
+      const it = c.items[i];
+      if(i > 0){
+        bodyBlocks.push(buildDocxParagraphXml('<w:r><w:br w:type="page"/></w:r>', { spaceBefore: 0, spaceAfter: 0 }));
+      }
 
-        diagramHtml += `
-          <p class="PhotoWrap">
-            <img src="${contentLocation}" width="${imgW}" height="${imgH}" style="width:${imgW}px; height:${imgH}px;" />
-          </p>
-        `;
+      const captionRuns =
+        buildDocxRunXml(`Diagram ${i + 1}) `, { bold: true, sizeHalfPt: 28 }) +
+        buildDocxRunXml(it.description || '', { sizeHalfPt: 28 });
+      bodyBlocks.push(buildDocxParagraphXml(captionRuns, {
+        align: 'left', spaceBefore: 0, spaceAfter: 320, line: 336, keepNext: true
+      }));
+
+      if(it.photo){
+        const dataUrl = await renderComposite(it, false, opts);
+        if(dataUrl){
+          const size = await probeImageSize(dataUrl);
+          // Match room_Report.doc photo proportions (450x540px max on Page 1; 500x650px max on subsequent pages)
+          const maxWPx = (i === 0) ? 450 : 500;
+          const maxHPx = (i === 0) ? 540 : 650;
+          const ratio = Math.min(maxWPx / Math.max(size.w, 1), maxHPx / Math.max(size.h, 1));
+          const imgWPx = Math.round(size.w * ratio);
+          const imgHPx = Math.round(size.h * ratio);
+          const cxEmu = Math.round(imgWPx * PX_TO_IN * EMU_PER_IN);
+          const cyEmu = Math.round(imgHPx * PX_TO_IN * EMU_PER_IN);
+
+          const rId = `rId${nextRelNum++}`;
+          const fileName = `diagram_${i + 1}.jpg`;
+          hasJpg = true;
+          zip.file(`word/media/${fileName}`, dataUrlToUint8Array(dataUrl));
+          mediaRels.push({ rId, target: `media/${fileName}` });
+
+          bodyBlocks.push(buildDocxImageParagraphXml(rId, nextDocPrId++, `Diagram ${i + 1}`, cxEmu, cyEmu, 160));
+        }
       }
     }
 
-    diagramHtml += `</div>`;
-    bodySectionsHtml += diagramHtml;
-  }
+    // Final Page: Details of Flange & Materials to be Used (kept together on a single clean page like room_Report.doc)
+    if(c.items.length > 0){
+      bodyBlocks.push(buildDocxParagraphXml('<w:r><w:br w:type="page"/></w:r>', { spaceBefore: 0, spaceAfter: 0 }));
+    }
+    bodyBlocks.push(buildDocxParagraphXml(
+      buildDocxRunXml('Details of Flange & Materials to be Used', { bold: true, underline: true, sizeHalfPt: 29 }),
+      { align: 'center', spaceBefore: 0, spaceAfter: 360, line: 312, keepNext: true }
+    ));
+    bodyBlocks.push(buildDocxSpecsTableXml(materialsText, railDiameter));
 
-  const flangeDataUrl = await renderFlangeDiagramDataUrl();
-  let flangeImgHtml = '';
-  if(flangeDataUrl){
-    const flangeBase64 = flangeDataUrl.split(',')[1];
-    const flangeLoc = 'file:///C:/ych_report/flange_detail.png';
-    embeddedParts.push({
-      contentLocation: flangeLoc,
-      contentType: 'image/png',
-      base64: flangeBase64
+    const flangeDataUrl = await renderFlangeDiagramDataUrl();
+    if(flangeDataUrl){
+      const rId = `rId${nextRelNum++}`;
+      const fileName = 'flange_detail.png';
+      hasPng = true;
+      zip.file(`word/media/${fileName}`, dataUrlToUint8Array(flangeDataUrl));
+      mediaRels.push({ rId, target: `media/${fileName}` });
+      // Match room_Report.doc exact flange size: 185 x 262 px
+      const cxEmu = Math.round(185 * PX_TO_IN * EMU_PER_IN);
+      const cyEmu = Math.round(262 * PX_TO_IN * EMU_PER_IN);
+      bodyBlocks.push(buildDocxImageParagraphXml(rId, nextDocPrId++, 'Flange Detail Diagram', cxEmu, cyEmu, 200));
+    }
+
+    // Build OOXML parts
+    const contentTypeDefaults = [
+      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>`,
+      `<Default Extension="xml" ContentType="application/xml"/>`
+    ];
+    if(hasJpg) contentTypeDefaults.push(`<Default Extension="jpg" ContentType="image/jpeg"/>`);
+    if(hasPng) contentTypeDefaults.push(`<Default Extension="png" ContentType="image/png"/>`);
+
+    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  ${contentTypeDefaults.join('\n  ')}
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`;
+
+    const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`;
+
+    const docRelsItems = [
+      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`,
+      `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>`,
+      `<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>`,
+      ...mediaRels.map(m => `<Relationship Id="${m.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${m.target}"/>`)
+    ];
+    const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${docRelsItems.join('\n  ')}
+</Relationships>`;
+
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="PMingLiU"/>
+        <w:color w:val="000000"/>
+        <w:sz w:val="28"/>
+        <w:szCs w:val="28"/>
+      </w:rPr>
+    </w:rPrDefault>
+    <w:pPrDefault>
+      <w:pPr><w:spacing w:before="0" w:after="0" w:line="312" w:lineRule="auto"/></w:pPr>
+    </w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+  </w:style>
+</w:styles>`;
+
+    const settingsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:zoom w:percent="100"/>
+  <w:compat>
+    <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
+  </w:compat>
+</w:settings>`;
+
+    // Footer matching room_Report.doc: centered 11pt Times New Roman "PAGE/NUMPAGES"
+    const ftrRPr = `<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:color w:val="000000"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>`;
+    const footerField = (instr) => `<w:r>${ftrRPr}<w:fldChar w:fldCharType="begin"/></w:r>` +
+      `<w:r>${ftrRPr}<w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r>` +
+      `<w:r>${ftrRPr}<w:fldChar w:fldCharType="separate"/></w:r>` +
+      `<w:r>${ftrRPr}<w:t>1</w:t></w:r>` +
+      `<w:r>${ftrRPr}<w:fldChar w:fldCharType="end"/></w:r>`;
+
+    const footer1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  ${buildDocxParagraphXml(
+    footerField('PAGE') +
+    buildDocxRunXml('/', { color: '000000', sizeHalfPt: 22 }) +
+    footerField('NUMPAGES'),
+    { align: 'center', spaceBefore: 0, spaceAfter: 0 }
+  )}
+</w:ftr>`;
+
+    const nowIso = new Date().toISOString();
+    const coreXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:dcterms="http://purl.org/dc/terms/"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>${escapeXml(titleText + (rawSub ? ' - ' + rawSub : ''))}</dc:title>
+  <dc:creator>YCH Home Modification Editor</dc:creator>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:modified>
+</cp:coreProperties>`;
+
+    const appXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
+  <Application>YCH Home Modification Editor</Application>
+</Properties>`;
+
+    // A4 page size: 595.3pt x 841.9pt (11906 x 16838 twips), 54pt (1080 twips) margins matching room_Report.doc
+    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+            xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+            xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+            xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+  <w:body>
+    ${bodyBlocks.join('\n    ')}
+    <w:sectPr>
+      <w:footerReference w:type="default" r:id="rId4"/>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="540" w:footer="540" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+    zip.file('[Content_Types].xml', contentTypesXml);
+    zip.file('_rels/.rels', rootRelsXml);
+    zip.file('docProps/core.xml', coreXml);
+    zip.file('docProps/app.xml', appXml);
+    zip.file('word/document.xml', documentXml);
+    zip.file('word/styles.xml', stylesXml);
+    zip.file('word/settings.xml', settingsXml);
+    zip.file('word/footer1.xml', footer1Xml);
+    zip.file('word/_rels/document.xml.rels', docRelsXml);
+
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 }
     });
-    flangeImgHtml = `
-      <p class="FlangeImgWrap">
-        <img src="${flangeLoc}" width="210" height="298" style="width:210px; height:298px;" />
-      </p>
-    `;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = (c.address || 'YCH_HomeMod').replace(/[\\/:*?"<>|]/g, '_');
+    a.href = url;
+    a.download = `${safeName}_Report.docx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('Word report (.docx) exported matching reference style!');
+  }catch(err){
+    console.error('DOCX export error:', err);
+    toast('Word export failed: ' + (err && err.message ? err.message : 'Unknown error'));
+  }finally{
+    btn.disabled = false;
+    btn.textContent = origText;
   }
-
-  const finalPageBreak = c.items.length > 0 ? 'page-break-before: always;' : '';
-  const specsPageHtml = `
-    <div style="${finalPageBreak}">
-      ${c.items.length === 0 ? `
-        <p class="ReportTitle"><u><b>${escapeHtml(titleText)}</b></u></p>
-        <p class="ReportSubtitle">${escapeHtml(subtitleText)}</p>
-        <p class="ReportScale">(not to scale)</p>
-        <p class="VisitDate"><u><b>Date of Home Visit: ${escapeHtml(visitDateFormatted)}</b></u></p>
-        <br/>
-      ` : ''}
-      <p class="SpecHeader"><u><b>Details of Flange &amp; Materials to be Used</b></u></p>
-      <table class="SpecTable" border="0" cellspacing="0" cellpadding="0">
-        <tr>
-          <td class="SpecLabel">Materials to be used:</td>
-          <td class="SpecVal">${escapeHtml(materialsText)}</td>
-        </tr>
-        <tr>
-          <td class="SpecLabel">Diameter of the rail:</td>
-          <td class="SpecVal">${escapeHtml(railDiameter)}</td>
-        </tr>
-        <tr>
-          <td class="SpecLabel">Details of the flange:</td>
-          <td class="SpecVal">Please refer to the diagram below</td>
-        </tr>
-      </table>
-      ${flangeImgHtml}
-    </div>
-  `;
-
-  const mainHtml = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office"
-      xmlns:w="urn:schemas-microsoft-com:office:word"
-      xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="utf-8">
-<title>${escapeHtml(titleText)}</title>
-<!--[if gte mso 9]>
-<xml>
-  <w:WordDocument>
-    <w:View>Print</w:View>
-    <w:Zoom>100</w:Zoom>
-    <w:DoNotOptimizeForBrowser/>
-  </w:WordDocument>
-</xml>
-<![endif]-->
-<style>
-  @page Section1 {
-    size: 595.3pt 841.9pt;
-    margin: 54pt 54pt 54pt 54pt;
-    mso-footer: f1;
-  }
-  div.Section1 { page: Section1; }
-  body {
-    font-family: "Times New Roman", Times, serif;
-    font-size: 14pt;
-    color: #000000;
-    margin: 0;
-    padding: 0;
-  }
-  p.ReportTitle {
-    text-align: center;
-    font-size: 15pt;
-    margin: 0 0 2pt 0;
-    line-height: 1.3;
-  }
-  p.ReportSubtitle {
-    text-align: center;
-    font-size: 14.5pt;
-    margin: 0 0 2pt 0;
-    line-height: 1.3;
-  }
-  p.ReportScale {
-    text-align: center;
-    font-size: 14pt;
-    margin: 0 0 12pt 0;
-    line-height: 1.3;
-  }
-  p.VisitDate {
-    text-align: left;
-    font-size: 14pt;
-    margin: 0 0 18pt 0;
-    line-height: 1.35;
-  }
-  p.DiagramCaption {
-    text-align: left;
-    font-size: 14pt;
-    margin: 0 0 16pt 0;
-    line-height: 1.4;
-  }
-  p.PhotoWrap {
-    text-align: center;
-    margin: 8pt 0 0 0;
-  }
-  p.SpecHeader {
-    text-align: center;
-    font-size: 15pt;
-    margin: 0 0 26pt 0;
-  }
-  table.SpecTable {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 24pt;
-  }
-  td.SpecLabel {
-    width: 185pt;
-    vertical-align: top;
-    font-size: 14pt;
-    padding: 0 8pt 20pt 0;
-    font-family: "Times New Roman", Times, serif;
-  }
-  td.SpecVal {
-    vertical-align: top;
-    font-size: 14pt;
-    padding: 0 0 20pt 0;
-    font-family: "Times New Roman", Times, serif;
-  }
-  p.FlangeImgWrap {
-    text-align: center;
-    margin: 24pt 0 0 0;
-  }
-  p.MsoFooter {
-    text-align: center;
-    font-size: 11pt;
-    font-family: "Times New Roman", Times, serif;
-    margin: 0;
-  }
-</style>
-</head>
-<body>
-<div class="Section1">
-  ${bodySectionsHtml}
-  ${specsPageHtml}
-</div>
-<div style="mso-element:footer" id="f1">
-  <p class="MsoFooter"><span style="mso-field-code:'PAGE'"></span>/<span style="mso-field-code:'NUMPAGES'"></span></p>
-</div>
-</body>
-</html>`;
-
-  const boundary = "----=_NextPart_YCH_" + uid() + "_" + Date.now();
-  let mhtml = "";
-  mhtml += "MIME-Version: 1.0\r\n";
-  mhtml += `Content-Type: multipart/related; boundary="${boundary}"\r\n\r\n`;
-
-  mhtml += `--${boundary}\r\n`;
-  mhtml += "Content-Type: text/html; charset=\"utf-8\"\r\n";
-  mhtml += "Content-Transfer-Encoding: 8bit\r\n";
-  mhtml += "Content-Location: file:///C:/ych_report/report.htm\r\n\r\n";
-  mhtml += mainHtml + "\r\n\r\n";
-
-  for(const part of embeddedParts){
-    const wrappedBase64 = part.base64.replace(/.{1,76}/g, "$&\r\n");
-    mhtml += `--${boundary}\r\n`;
-    mhtml += `Content-Type: ${part.contentType}\r\n`;
-    mhtml += "Content-Transfer-Encoding: base64\r\n";
-    mhtml += `Content-Location: ${part.contentLocation}\r\n\r\n`;
-    mhtml += wrappedBase64 + "\r\n";
-  }
-
-  mhtml += `--${boundary}--\r\n`;
-
-  const blob = new Blob([mhtml], { type: 'application/msword;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const safeName = (c.address || 'YCH_HomeMod').replace(/[\\/:*?"<>|]/g, '_');
-  a.href = url;
-  a.download = `${safeName}_Report.doc`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url), 1000);
-  toast('Consolidated Word file (.doc) exported with embedded photos!');
 });
 
 renderCaseList();
